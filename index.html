@@ -813,6 +813,40 @@
       </div>
     </div>
 
+    <div id="firebaseModal" class="tv-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle">
+      <div class="tv-modal">
+        <div class="tv-modal-head">
+          <h3 id="fbModalTitle">Nastavení online přenosu (Firebase Realtime Database)</h3>
+          <button id="fbModalCloseBtn" type="button" title="Zavřít">✕</button>
+        </div>
+        <div class="tv-modal-body">
+          <div class="meta" style="color:var(--text);">
+            Vlož údaje ze svého Firebase projektu. Uloží se do tohoto prohlížeče (pro ostatní diváky je nejlepší doplnit je přímo do HTML v repozitáři GitHub Pages).
+          </div>
+          <label class="tv-field">
+            <strong>API Key</strong>
+            <input id="fbApiKey" type="text" placeholder="AIzaSy..." />
+          </label>
+          <label class="tv-field">
+            <strong>Database URL</strong>
+            <input id="fbDbUrl" type="text" placeholder="https://nazev-projektu-default-rtdb.europe-west1.firebasedatabase.app" />
+          </label>
+          <label class="tv-field">
+            <strong>Project ID</strong>
+            <input id="fbProjectId" type="text" placeholder="nazev-projektu" />
+          </label>
+          <label class="tv-field">
+            <strong>Cesta v databázi (DB_PATH)</strong>
+            <input id="fbDbPath" type="text" placeholder="souteze/turnaj" />
+          </label>
+        </div>
+        <div class="tv-modal-foot">
+          <button id="fbResetBtn" type="button" class="danger">Smazat vlastní</button>
+          <button id="fbSaveBtn" type="button" class="primary">Uložit a připojit</button>
+        </div>
+      </div>
+    </div>
+
     <div id="adminToolbar" class="toolbar hidden">
       <div class="controls">
         <button id="startMatchBtn" class="primary">Zahájit turnaj</button>
@@ -825,6 +859,7 @@
         <input id="uploadTableInput" type="file" accept=".json,.csv,.tsv,.txt" multiple class="hidden" />
         <input id="addMoreTablesInput" type="file" accept=".json,.csv,.tsv,.txt" multiple class="hidden" />
         <button id="exportJsonBtn">Export JSON</button>
+        <button id="fbConfigBtn" type="button">Nastavit Firebase</button>
         <button id="logoutBtn">Odhlásit</button>
       </div>
       <div class="controls" style="width:100%; justify-content:space-between; border-top:1px solid var(--line); padding-top:8px;">
@@ -967,13 +1002,14 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
     import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
-    const firebaseConfig = {
+    const DEFAULT_FIREBASE_CONFIG = {
       apiKey: 'DOPLN_API_KEY',
       authDomain: 'DOPLN_PROJECT.firebaseapp.com',
       databaseURL: 'https://DOPLN_PROJECT-default-rtdb.europe-west1.firebasedatabase.app',
       projectId: 'DOPLN_PROJECT'
     };
-    const DB_PATH = 'souteze/turnaj';
+    const DEFAULT_DB_PATH = 'souteze/turnaj';
+    const FB_OVERRIDE_KEY = 'strelby_firebase_override_v1';
     const ADMIN_NICK = 'rozhodci';
     const ADMIN_PASS = '2026strelba';
     const SESSION_KEY = 'strelby_admin_session_v1';
@@ -983,9 +1019,43 @@
       { id: 'zeny', name: 'Ženy', color: '#f472b6' }
     ];
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const soutezRef = ref(db, DB_PATH);
+    function loadFirebaseSettings() {
+      try {
+        const raw = localStorage.getItem(FB_OVERRIDE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.apiKey && parsed.databaseURL && parsed.projectId) {
+            return {
+              config: {
+                apiKey: parsed.apiKey.trim(),
+                authDomain: `${parsed.projectId.trim()}.firebaseapp.com`,
+                databaseURL: parsed.databaseURL.trim().replace(/\/+$/, ''),
+                projectId: parsed.projectId.trim()
+              },
+              dbPath: (parsed.dbPath || DEFAULT_DB_PATH).trim() || DEFAULT_DB_PATH,
+              isOverride: true
+            };
+          }
+        }
+      } catch (_e) {}
+      return { config: DEFAULT_FIREBASE_CONFIG, dbPath: DEFAULT_DB_PATH, isOverride: false };
+    }
+
+    const fbSettings = loadFirebaseSettings();
+    const isFirebaseConfigured =
+      fbSettings.config.apiKey &&
+      !fbSettings.config.apiKey.startsWith('DOPLN_') &&
+      fbSettings.config.databaseURL &&
+      !fbSettings.config.databaseURL.includes('DOPLN_PROJECT');
+
+    let app = null;
+    let db = null;
+    let soutezRef = null;
+    if (isFirebaseConfigured) {
+      app = initializeApp(fbSettings.config);
+      db = getDatabase(app);
+      soutezRef = ref(db, fbSettings.dbPath);
+    }
 
     let state = {
       title: 'SOUTĚŽ STŘELBY',
@@ -1100,6 +1170,10 @@
         isSaving = true;
         try {
           state.updatedAt = new Date().toISOString();
+          if (!soutezRef) {
+            setSyncBadge('Lokálně (doplň Firebase)', 'warn');
+            return;
+          }
           await set(soutezRef, state);
           setSyncBadge('Živě uloženo', 'ok');
         } catch (err) {
@@ -1705,12 +1779,47 @@
       render();
     }
 
-    onValue(soutezRef, (snap) => {
-      setSyncBadge('Živé spojení', 'ok');
-      if (!snap.exists() || isSaving) return;
-      state = { ...state, ...snap.val() };
-      render();
-    }, (err) => setSyncBadge(`Offline: ${err.message}`, 'err'));
+    if (soutezRef) {
+      onValue(soutezRef, (snap) => {
+        setSyncBadge('Živé spojení', 'ok');
+        if (!snap.exists() || isSaving) return;
+        state = { ...state, ...snap.val() };
+        render();
+      }, (err) => setSyncBadge(`Offline: ${err.message}`, 'err'));
+    } else {
+      setSyncBadge('Chybí Firebase (pouze lokálně)', 'warn');
+    }
+
+    document.getElementById('fbConfigBtn').addEventListener('click', () => {
+      const cur = loadFirebaseSettings();
+      document.getElementById('fbApiKey').value = cur.isOverride ? cur.config.apiKey : '';
+      document.getElementById('fbDbUrl').value = cur.isOverride ? cur.config.databaseURL : '';
+      document.getElementById('fbProjectId').value = cur.isOverride ? cur.config.projectId : '';
+      document.getElementById('fbDbPath').value = cur.dbPath || DEFAULT_DB_PATH;
+      document.getElementById('firebaseModal').classList.remove('hidden');
+    });
+    document.getElementById('fbModalCloseBtn').addEventListener('click', () => {
+      document.getElementById('firebaseModal').classList.add('hidden');
+    });
+    document.getElementById('firebaseModal').addEventListener('click', (e) => {
+      if (e.target.id === 'firebaseModal') document.getElementById('firebaseModal').classList.add('hidden');
+    });
+    document.getElementById('fbSaveBtn').addEventListener('click', () => {
+      const apiKey = document.getElementById('fbApiKey').value.trim();
+      const databaseURL = document.getElementById('fbDbUrl').value.trim();
+      const projectId = document.getElementById('fbProjectId').value.trim();
+      const dbPath = document.getElementById('fbDbPath').value.trim() || DEFAULT_DB_PATH;
+      if (!apiKey || !databaseURL || !projectId) {
+        alert('Vyplň API Key, Database URL i Project ID.');
+        return;
+      }
+      localStorage.setItem(FB_OVERRIDE_KEY, JSON.stringify({ apiKey, databaseURL, projectId, dbPath }));
+      location.reload();
+    });
+    document.getElementById('fbResetBtn').addEventListener('click', () => {
+      localStorage.removeItem(FB_OVERRIDE_KEY);
+      location.reload();
+    });
 
     function updateClock() {
       const nowStr = new Date().toLocaleTimeString('cs-CZ');
