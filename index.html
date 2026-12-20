@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SOUTĚŽ STŘELBY MUŽI — LIVE</title>
+  <title>SOUTĚŽ STŘELBY MUŽI — LIVE ŘÍZENÍ</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -31,7 +31,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(15, 23, 42, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
       padding: 12px 16px;
@@ -56,6 +56,8 @@
     button:hover { border-color: var(--accent); }
     button.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
     button.primary { background: var(--ok); color: #052e16; border-color: var(--ok); }
+    button.warn { background: var(--warn); color: #1c1917; border-color: var(--warn); }
+    button.danger { background: rgba(239, 68, 68, 0.18); color: #fecaca; border-color: var(--err); }
     main { max-width: 1480px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--panel);
@@ -64,6 +66,7 @@
       overflow: hidden;
       margin-bottom: 14px;
     }
+    .card-pad { padding: 14px; }
     .table-wrap { overflow: auto; max-height: 76vh; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td {
@@ -91,8 +94,8 @@
     .pill.ok { color: var(--ok); }
     .pill.warn { color: var(--warn); }
     .pill.err { color: var(--err); }
-    .toolbar {
-      background: rgba(56, 189, 248, 0.1);
+    .toolbar, .login-box {
+      background: rgba(56, 189, 248, 0.09);
       border: 1px solid var(--accent);
       border-radius: 12px;
       padding: 10px 14px;
@@ -103,38 +106,56 @@
       align-items: center;
       justify-content: space-between;
     }
-    .login-box {
+    .clicker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(46px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .key-btn {
+      padding: 14px 0;
+      font-size: 1.15rem;
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+    .key-btn:hover { background: var(--accent); color: #082f49; }
+    .slots { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .slot {
+      min-width: 44px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      text-align: center;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slot.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .team-roster {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: var(--panel-2);
+    }
+    .roster-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .player-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+    .cell-input {
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .cell-input {
-      width: 100%;
-      min-width: 42px;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 4px;
-      padding: 4px 5px;
+      border-radius: 6px;
+      padding: 5px 7px;
       color: var(--text);
       font-size: 0.88rem;
-      font-variant-numeric: tabular-nums;
     }
-    .cell-input.shot { width: 42px; text-align: center; padding: 4px 2px; }
-    .cell-input.name { min-width: 165px; text-align: left; }
-    .cell-input.start { width: 52px; text-align: center; }
-    .cell-input:focus { outline: none; background: var(--panel-2); border-color: var(--accent); }
-    .team-sum-row td {
-      background: rgba(11, 18, 32, 0.85);
-      font-weight: 700;
-      color: #e2e8f0;
-      border-bottom: 2px solid var(--line);
-    }
+    .cell-input.shot { width: 42px; text-align: center; padding: 4px 2px; background: transparent; border-color: transparent; }
+    .cell-input.shot:focus { background: var(--panel-2); border-color: var(--accent); outline: none; }
+    .team-sum-row td { background: rgba(11, 18, 32, 0.85); font-weight: 700; border-bottom: 2px solid var(--line); }
     .round-hdr-1 { background: #172554 !important; color: #bae6fd !important; }
     .round-hdr-2 { background: #134e4a !important; color: #99f6e4 !important; }
     .round-hdr-3 { background: #3b0764 !important; color: #e9d5ff !important; }
@@ -146,6 +167,7 @@
     <div class="title-wrap">
       <h1 id="pageTitle">SOUTĚŽ STŘELBY MUŽI</h1>
       <div class="meta">
+        <span id="statusBadge" class="pill warn">Příprava</span>
         <span id="updatedLabel">Připojuji…</span>
         <span id="syncBadge" class="pill warn">Čekám na spojení</span>
         <span id="modeBadge" class="pill">Pouze prohlížení</span>
@@ -154,8 +176,10 @@
     <div class="controls">
       <button id="tabTeams" class="active">Družstva</button>
       <button id="tabShooters">Jednotlivci</button>
-      <button id="tabGrid" class="hidden">Live Excel mřížka</button>
-      <input id="searchInput" type="search" placeholder="Hledat družstvo / střelce…" />
+      <button id="tabRoster" class="hidden">Soupiska (PC)</button>
+      <button id="tabPlay" class="hidden">Živé klikání (PC)</button>
+      <button id="tabGrid" class="hidden">Mřížka</button>
+      <input id="searchInput" type="search" placeholder="Hledat…" />
       <button id="tvBtn">TV režim</button>
       <button id="adminLoginBtn">Řídicí PC</button>
     </div>
@@ -163,40 +187,36 @@
 
   <main>
     <div id="loginBox" class="login-box hidden">
-      <strong>Přihlášení rozhodčího (jen řídicí PC):</strong>
-      <input id="loginNick" type="text" placeholder="nick (rozhodci)" autocomplete="username" />
-      <input id="loginPass" type="password" placeholder="heslo" autocomplete="current-password" />
-      <button id="doLoginBtn" class="primary">Přihlásit</button>
-      <button id="cancelLoginBtn">Zavřít</button>
+      <strong>Přihlášení rozhodčího:</strong>
+      <div class="controls">
+        <input id="loginNick" type="text" placeholder="nick (rozhodci)" autocomplete="username" />
+        <input id="loginPass" type="password" placeholder="heslo" autocomplete="current-password" />
+        <button id="doLoginBtn" class="primary">Přihlásit</button>
+        <button id="cancelLoginBtn">Zavřít</button>
+      </div>
     </div>
 
     <div id="adminToolbar" class="toolbar hidden">
       <div class="controls">
-        <button id="undoBtn">Zpět (Ctrl+Z)</button>
-        <button id="redoBtn">Vpřed (Ctrl+Y)</button>
-        <button id="addTeamBtn">+ Družstvo</button>
-        <button id="seedJsonBtn">Nahrát z ./data/soutez.json</button>
-        <label class="pill" style="cursor:pointer; padding:7px 11px;">
-          Import JSON <input id="importFileInput" type="file" accept=".json" class="hidden" />
-        </label>
-        <button id="exportJsonBtn">Export zálohy</button>
+        <button id="startMatchBtn" class="primary">Zahájit soutěž</button>
+        <button id="finishMatchBtn" class="warn">Ukončit soutěž</button>
+        <button id="prepMatchBtn">Zpět do přípravy</button>
+        <button id="undoShotBtn">Zpět poslední ránu</button>
+        <button id="seedJsonBtn">Načíst ./data/soutez.json</button>
+        <button id="exportJsonBtn">Export JSON</button>
         <button id="logoutBtn">Odhlásit</button>
       </div>
-      <div class="meta">Každá změna se ukládá živě (300 ms debounce).</div>
+      <div class="meta">Řídicí PC zapisuje změny v reálném čase do databáze.</div>
     </div>
 
+    <!-- PROHLÍŽENÍ: DRUŽSTVA -->
     <section id="viewTeams" class="card">
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>#</th>
-              <th>Start</th>
-              <th>Družstvo</th>
-              <th class="num">1. kolo</th>
-              <th class="num">2. kolo</th>
-              <th class="num">3. kolo</th>
-              <th class="num">Celkem</th>
+              <th>#</th><th>Start</th><th>Družstvo</th>
+              <th class="num">1. kolo</th><th class="num">2. kolo</th><th class="num">3. kolo</th><th class="num">Celkem</th>
             </tr>
           </thead>
           <tbody id="teamsBody"></tbody>
@@ -204,18 +224,14 @@
       </div>
     </section>
 
+    <!-- PROHLÍŽENÍ: JEDNOTLIVCI -->
     <section id="viewShooters" class="card hidden">
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>#</th>
-              <th>Jméno</th>
-              <th>Družstvo</th>
-              <th class="num">1. kolo</th>
-              <th class="num">2. kolo</th>
-              <th class="num">3. kolo</th>
-              <th class="num">Celkem</th>
+              <th>#</th><th>Jméno</th><th>Družstvo</th>
+              <th class="num">1. kolo</th><th class="num">2. kolo</th><th class="num">3. kolo</th><th class="num">Celkem</th>
             </tr>
           </thead>
           <tbody id="shootersBody"></tbody>
@@ -223,19 +239,60 @@
       </div>
     </section>
 
+    <!-- PC: SOUPISKA (TÝMY A HRÁČI) -->
+    <section id="viewRoster" class="card hidden">
+      <div class="card-pad">
+        <div class="controls" style="margin-bottom:12px;">
+          <input id="contestTitleInput" type="text" placeholder="Název soutěže" style="min-width:260px;" />
+          <button id="saveTitleBtn">Uložit název</button>
+          <button id="addTeamBtn" class="primary">+ Přidat tým</button>
+        </div>
+        <div id="rosterList"></div>
+      </div>
+    </section>
+
+    <!-- PC: ŽIVÉ KLIKÁNÍ BODŮ -->
+    <section id="viewPlay" class="card hidden">
+      <div class="card-pad clicker-grid">
+        <div>
+          <label class="meta">Výběr družstva</label>
+          <select id="playTeamSelect" style="width:100%; margin:4px 0 10px;"></select>
+
+          <label class="meta">Výběr hráče (střelce)</label>
+          <select id="playShooterSelect" style="width:100%; margin:4px 0 10px;"></select>
+
+          <label class="meta">Kolo (1–3)</label>
+          <div class="controls" style="margin-top:4px;">
+            <button class="round-btn active" data-round="0">1. kolo</button>
+            <button class="round-btn" data-round="1">2. kolo</button>
+            <button class="round-btn" data-round="2">3. kolo</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="meta">Rány vybraného kola (kliknutím vybereš konkrétní ránu):</div>
+          <div id="playSlots" class="slots"></div>
+          <div class="meta" style="margin-top:10px;">Naklikej bod (0–10) – automaticky se posune na další ránu:</div>
+          <div id="keypad" class="keypad"></div>
+          <div class="controls" style="margin-top:12px;">
+            <button id="prevShooterBtn">Předchozí hráč</button>
+            <button id="nextShooterBtn" class="primary">Další hráč</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PC: EXCEL MŘÍŽKA -->
     <section id="viewGrid" class="card hidden">
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Start</th>
-              <th>Družstvo</th>
-              <th>Jméno střelce</th>
+              <th>Start</th><th>Družstvo</th><th>Jméno střelce</th>
               <th class="round-hdr-1">R1-1</th><th class="round-hdr-1">R1-2</th><th class="round-hdr-1">R1-3</th><th class="round-hdr-1">R1-4</th><th class="round-hdr-1">R1-5</th><th class="num round-hdr-1">Σ1</th>
               <th class="round-hdr-2">R2-1</th><th class="round-hdr-2">R2-2</th><th class="round-hdr-2">R2-3</th><th class="round-hdr-2">R2-4</th><th class="round-hdr-2">R2-5</th><th class="num round-hdr-2">Σ2</th>
               <th class="round-hdr-3">R3-1</th><th class="round-hdr-3">R3-2</th><th class="round-hdr-3">R3-3</th><th class="round-hdr-3">R3-4</th><th class="round-hdr-3">R3-5</th><th class="num round-hdr-3">Σ3</th>
-              <th class="num">Celkem</th>
-              <th>Poř.</th>
+              <th class="num">Celkem</th><th>Poř.</th>
             </tr>
           </thead>
           <tbody id="excelBody"></tbody>
@@ -248,7 +305,6 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
     import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
-    // 1. Doplň vlastní konfiguraci z Firebase Console (Project settings -> Your apps)
     const firebaseConfig = {
       apiKey: 'DOPLN_API_KEY',
       authDomain: 'DOPLN_PROJECT.firebaseapp.com',
@@ -256,8 +312,6 @@
       projectId: 'DOPLN_PROJECT'
     };
     const DB_PATH = 'souteze/muzi';
-
-    // Přihlášení pro řídicí PC (klientská kontrola – viz upozornění výše)
     const ADMIN_NICK = 'rozhodci';
     const ADMIN_PASS = '2026strelba';
     const SESSION_KEY = 'strelby_admin_session_v1';
@@ -266,27 +320,26 @@
     const db = getDatabase(app);
     const soutezRef = ref(db, DB_PATH);
 
-    let state = { title: 'SOUTĚŽ STŘELBY MUŽI', updatedAt: '', teams: [] };
-    let historyStack = [];
-    let redoStack = [];
+    let state = { title: 'SOUTĚŽ STŘELBY MUŽI', status: 'prep', updatedAt: '', teams: [] };
+    let shotHistory = [];
     let isAdmin = false;
     let isSaving = false;
     let saveTimer = null;
     let activeTab = 'teams';
+    let playTeamIdx = 0;
+    let playShooterIdx = 0;
+    let playRound = 0;
+    let playSlot = 0;
 
     const sum = (arr) => (arr || []).reduce((a, b) => a + Number(b || 0), 0);
-    const cloneState = () => JSON.parse(JSON.stringify(state));
+    const emptyRounds = () => [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
+    const escapeAttr = (s) => String(s || '').replace(/"/g, '&quot;');
+    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
     function setSyncBadge(text, cls) {
       const el = document.getElementById('syncBadge');
       el.textContent = text;
       el.className = `pill ${cls}`;
-    }
-
-    function pushHistory() {
-      historyStack.push(cloneState());
-      if (historyStack.length > 60) historyStack.shift();
-      redoStack = [];
     }
 
     function scheduleLiveSave() {
@@ -300,11 +353,11 @@
           await set(soutezRef, state);
           setSyncBadge('Živě uloženo', 'ok');
         } catch (err) {
-          setSyncBadge(`Chyba zápisu: ${err.message}`, 'err');
+          setSyncBadge(`Chyba: ${err.message}`, 'err');
         } finally {
           setTimeout(() => { isSaving = false; }, 250);
         }
-      }, 300);
+      }, 250);
     }
 
     function computeStandings(data) {
@@ -319,31 +372,29 @@
         const r3 = sum(shooters.map((s) => s.r3));
         return { ...t, startNo: t.startNo ?? (i + 1), shooters, r1, r2, r3, total: r1 + r2 + r3 };
       });
-
       const sortedTeams = [...teams].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'cs'));
       let prev = null, rank = 0;
-      sortedTeams.forEach((t, idx) => {
-        if (t.total !== prev) { rank = idx + 1; prev = t.total; }
-        t.rank = rank;
-      });
+      sortedTeams.forEach((t, i) => { if (t.total !== prev) { rank = i + 1; prev = t.total; } t.rank = rank; });
 
       const shooters = [];
       teams.forEach((t) => t.shooters.forEach((s) => shooters.push({ ...s, teamName: t.name })));
       shooters.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'cs'));
       prev = null; rank = 0;
-      shooters.forEach((s, idx) => {
-        if (s.total !== prev) { rank = idx + 1; prev = s.total; }
-        s.rank = rank;
-      });
+      shooters.forEach((s, i) => { if (s.total !== prev) { rank = i + 1; prev = s.total; } s.rank = rank; });
 
       return { teams, sortedTeams, shooters };
     }
 
-    const rankClass = (r) => (r === 1 ? 'rank-1' : r === 2 ? 'rank-2' : r === 3 ? 'rank-3' : '');
-    const escapeAttr = (s) => String(s || '').replace(/"/g, '&quot;');
-    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function renderStatusBadge() {
+      const st = state.status || 'prep';
+      const el = document.getElementById('statusBadge');
+      if (st === 'live') { el.textContent = 'Probíhá soutěž'; el.className = 'pill ok'; }
+      else if (st === 'done') { el.textContent = 'Ukončeno'; el.className = 'pill'; }
+      else { el.textContent = 'Příprava'; el.className = 'pill warn'; }
+    }
 
     function render() {
+      renderStatusBadge();
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const { teams, sortedTeams, shooters } = computeStandings(state);
 
@@ -356,13 +407,8 @@
         .filter((t) => !q || t.name.toLowerCase().includes(q) || t.shooters.some((s) => s.name.toLowerCase().includes(q)))
         .map((t) => `
           <tr>
-            <td class="${rankClass(t.rank)}">${t.rank}.</td>
-            <td>${t.startNo}</td>
-            <td><strong>${escapeHtml(t.name)}</strong></td>
-            <td class="num">${t.r1}</td>
-            <td class="num">${t.r2}</td>
-            <td class="num">${t.r3}</td>
-            <td class="num"><strong>${t.total}</strong></td>
+            <td>${t.rank}.</td><td>${t.startNo}</td><td><strong>${escapeHtml(t.name)}</strong></td>
+            <td class="num">${t.r1}</td><td class="num">${t.r2}</td><td class="num">${t.r3}</td><td class="num"><strong>${t.total}</strong></td>
           </tr>
         `).join('');
 
@@ -370,115 +416,148 @@
         .filter((s) => !q || s.name.toLowerCase().includes(q) || s.teamName.toLowerCase().includes(q))
         .map((s) => `
           <tr>
-            <td class="${rankClass(s.rank)}">${s.rank}.</td>
-            <td>${escapeHtml(s.name)}</td>
-            <td>${escapeHtml(s.teamName)}</td>
-            <td class="num">${s.r1}</td>
-            <td class="num">${s.r2}</td>
-            <td class="num">${s.r3}</td>
-            <td class="num"><strong>${s.total}</strong></td>
+            <td>${s.rank}.</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.teamName)}</td>
+            <td class="num">${s.r1}</td><td class="num">${s.r2}</td><td class="num">${s.r3}</td><td class="num"><strong>${s.total}</strong></td>
           </tr>
         `).join('');
 
-      if (isAdmin && activeTab === 'grid') renderExcelGrid(teams);
+      if (!isAdmin) return;
+      if (activeTab === 'roster') renderRoster();
+      if (activeTab === 'play') renderClicker();
+      if (activeTab === 'grid') renderGrid(teams);
     }
 
-    function renderExcelGrid(teams) {
-      const activeEl = document.activeElement;
-      const focusKey = activeEl?.dataset?.key || null;
+    function renderRoster() {
+      document.getElementById('contestTitleInput').value = state.title || '';
+      const wrap = document.getElementById('rosterList');
+      wrap.innerHTML = (state.teams || []).map((t, tIdx) => `
+        <div class="team-roster">
+          <div class="roster-head">
+            <div class="controls">
+              <input class="cell-input" style="width:65px" type="number" value="${t.startNo ?? tIdx + 1}" data-roster="start" data-t="${tIdx}" />
+              <input class="cell-input" style="min-width:220px" value="${escapeAttr(t.name)}" data-roster="team" data-t="${tIdx}" />
+            </div>
+            <div class="controls">
+              <button data-add-player="${tIdx}">+ Hráč</button>
+              <button class="danger" data-del-team="${tIdx}">Smazat tým</button>
+            </div>
+          </div>
+          ${(t.shooters || []).map((s, sIdx) => `
+            <div class="player-row">
+              <input class="cell-input" style="min-width:230px" value="${escapeAttr(s.name)}" data-roster="player" data-t="${tIdx}" data-s="${sIdx}" />
+              <button class="danger" data-del-player="${tIdx}:${sIdx}">Odebrat</button>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
 
+      wrap.querySelectorAll('[data-roster]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const tIdx = Number(inp.dataset.t);
+          if (inp.dataset.roster === 'start') state.teams[tIdx].startNo = Number(inp.value) || 0;
+          if (inp.dataset.roster === 'team') state.teams[tIdx].name = inp.value;
+          if (inp.dataset.roster === 'player') state.teams[tIdx].shooters[Number(inp.dataset.s)].name = inp.value;
+          render();
+          scheduleLiveSave();
+        });
+      });
+      wrap.querySelectorAll('[data-add-player]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = state.teams[Number(btn.dataset.addPlayer)];
+          t.shooters = t.shooters || [];
+          t.shooters.push({ name: `Střelec ${t.shooters.length + 1}`, rounds: emptyRounds() });
+          render();
+          scheduleLiveSave();
+        });
+      });
+      wrap.querySelectorAll('[data-del-player]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [tIdx, sIdx] = btn.dataset.delPlayer.split(':').map(Number);
+          state.teams[tIdx].shooters.splice(sIdx, 1);
+          render();
+          scheduleLiveSave();
+        });
+      });
+      wrap.querySelectorAll('[data-del-team]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.teams.splice(Number(btn.dataset.delTeam), 1);
+          render();
+          scheduleLiveSave();
+        });
+      });
+    }
+
+    function renderClicker() {
+      const teamSel = document.getElementById('playTeamSelect');
+      const shooterSel = document.getElementById('playShooterSelect');
+      if (!state.teams.length) {
+        teamSel.innerHTML = ''; shooterSel.innerHTML = '';
+        document.getElementById('playSlots').innerHTML = '';
+        return;
+      }
+      playTeamIdx = Math.min(playTeamIdx, state.teams.length - 1);
+      teamSel.innerHTML = state.teams.map((t, i) => `<option value="${i}" ${i === playTeamIdx ? 'selected' : ''}>${t.startNo ?? i + 1}. ${escapeHtml(t.name)}</option>`).join('');
+
+      const team = state.teams[playTeamIdx];
+      const shooters = team.shooters || [];
+      playShooterIdx = Math.min(playShooterIdx, Math.max(0, shooters.length - 1));
+      shooterSel.innerHTML = shooters.map((s, i) => `<option value="${i}" ${i === playShooterIdx ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+
+      const shooter = shooters[playShooterIdx];
+      const rounds = shooter?.rounds || emptyRounds();
+      const slots = rounds[playRound] || [0,0,0,0,0];
+
+      document.getElementById('playSlots').innerHTML = slots.map((val, i) =>
+        `<div class="slot ${i === playSlot ? 'active' : ''}" data-slot="${i}">${val}</div>`
+      ).join('');
+      document.querySelectorAll('#playSlots .slot').forEach((el) => {
+        el.addEventListener('click', () => { playSlot = Number(el.dataset.slot); renderClicker(); });
+      });
+
+      const keypad = document.getElementById('keypad');
+      if (!keypad.childElementCount) {
+        keypad.innerHTML = Array.from({ length: 11 }, (_, n) => `<button class="key-btn" data-score="${n}">${n}</button>`).join('');
+        keypad.querySelectorAll('[data-score]').forEach((btn) => {
+          btn.addEventListener('click', () => recordShot(Number(btn.dataset.score)));
+        });
+      }
+    }
+
+    function recordShot(score) {
+      const team = state.teams[playTeamIdx];
+      const shooter = team?.shooters?.[playShooterIdx];
+      if (!shooter) return;
+      shooter.rounds = shooter.rounds || emptyRounds();
+      const prev = shooter.rounds[playRound][playSlot] ?? 0;
+      shotHistory.push({ t: playTeamIdx, s: playShooterIdx, r: playRound, k: playSlot, prev });
+      shooter.rounds[playRound][playSlot] = score;
+
+      if (playSlot < 4) playSlot += 1;
+      else {
+        playSlot = 0;
+        if (playShooterIdx < team.shooters.length - 1) playShooterIdx += 1;
+      }
+      render();
+      scheduleLiveSave();
+    }
+
+    function renderGrid(teams) {
       const rows = [];
       teams.forEach((t, tIdx) => {
         t.shooters.forEach((s, sIdx) => {
           const shotCells = [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((k) =>
-            `<td><input class="cell-input shot" data-key="shot-${tIdx}-${sIdx}-${r}-${k}" data-kind="shot" data-t="${tIdx}" data-s="${sIdx}" data-r="${r}" data-k="${k}" value="${s.rounds[r][k]}" /></td>`
+            `<td><input class="cell-input shot" data-t="${tIdx}" data-s="${sIdx}" data-r="${r}" data-k="${k}" value="${s.rounds[r][k]}" /></td>`
           ).join('') + `<td class="num">${s['r' + (r + 1)]}</td>`).join('');
-
-          rows.push(`
-            <tr>
-              <td>${sIdx === 0 ? `<input class="cell-input start" data-key="start-${tIdx}" data-kind="start" data-t="${tIdx}" value="${t.startNo}" />` : ''}</td>
-              <td>${sIdx === 0 ? `<input class="cell-input name" data-key="team-${tIdx}" data-kind="team" data-t="${tIdx}" value="${escapeAttr(t.name)}" />` : ''}</td>
-              <td><input class="cell-input name" data-key="shooter-${tIdx}-${sIdx}" data-kind="shooter" data-t="${tIdx}" data-s="${sIdx}" value="${escapeAttr(s.name)}" /></td>
-              ${shotCells}
-              <td class="num"><strong>${s.total}</strong></td>
-              <td></td>
-            </tr>
-          `);
+          rows.push(`<tr><td>${sIdx === 0 ? t.startNo : ''}</td><td>${sIdx === 0 ? escapeHtml(t.name) : ''}</td><td>${escapeHtml(s.name)}</td>${shotCells}<td class="num"><strong>${s.total}</strong></td><td></td></tr>`);
         });
-        rows.push(`
-          <tr class="team-sum-row">
-            <td colspan="3">Σ ${escapeHtml(t.name)}</td>
-            <td colspan="5"></td><td class="num">${t.r1}</td>
-            <td colspan="5"></td><td class="num">${t.r2}</td>
-            <td colspan="5"></td><td class="num">${t.r3}</td>
-            <td class="num">${t.total}</td>
-            <td class="${rankClass(t.rank)}">${t.rank}.</td>
-          </tr>
-        `);
+        rows.push(`<tr class="team-sum-row"><td colspan="3">Σ ${escapeHtml(t.name)}</td><td colspan="5"></td><td class="num">${t.r1}</td><td colspan="5"></td><td class="num">${t.r2}</td><td colspan="5"></td><td class="num">${t.r3}</td><td class="num">${t.total}</td><td>${t.rank}.</td></tr>`);
       });
-
       const body = document.getElementById('excelBody');
       body.innerHTML = rows.join('');
-      wireGridEvents(body);
-
-      if (focusKey) {
-        const next = body.querySelector(`[data-key="${focusKey}"]`);
-        if (next) next.focus();
-      }
-    }
-
-    function wireGridEvents(body) {
-      const inputs = [...body.querySelectorAll('input.cell-input')];
-
-      inputs.forEach((inp) => {
-        const applyChange = () => {
-          pushHistory();
-          const tIdx = Number(inp.dataset.t);
-          const sIdx = Number(inp.dataset.s || 0);
-          const kind = inp.dataset.kind;
-          if (kind === 'start') state.teams[tIdx].startNo = Number(inp.value) || 0;
-          else if (kind === 'team') state.teams[tIdx].name = inp.value;
-          else if (kind === 'shooter') state.teams[tIdx].shooters[sIdx].name = inp.value;
-          else if (kind === 'shot') {
-            const v = Math.max(0, Math.min(10, Number(String(inp.value).replace(',', '.')) || 0));
-            state.teams[tIdx].shooters[sIdx].rounds[Number(inp.dataset.r)][Number(inp.dataset.k)] = v;
-          }
-          render();
-          scheduleLiveSave();
-        };
-
-        inp.addEventListener('change', applyChange);
-        inp.addEventListener('keydown', (e) => {
-          const idx = inputs.indexOf(inp);
-          if (e.key === 'Enter') { e.preventDefault(); applyChange(); inputs[idx + 1]?.focus(); }
-          if (e.key === 'ArrowRight' && inp.selectionEnd === inp.value.length) inputs[idx + 1]?.focus();
-          if (e.key === 'ArrowLeft' && inp.selectionStart === 0) inputs[idx - 1]?.focus();
-        });
-
-        inp.addEventListener('paste', (e) => {
-          const text = e.clipboardData?.getData('text/plain');
-          if (!text || (!text.includes('\t') && !text.includes('\n'))) return;
-          e.preventDefault();
-          pushHistory();
-
-          const startIdx = inputs.indexOf(inp);
-          const lines = text.trimEnd().split(/\r?\n/).map((l) => l.split('\t'));
-          lines.forEach((cols, rOffset) => {
-            cols.forEach((val, cOffset) => {
-              const target = inputs[startIdx + rOffset * 18 + cOffset];
-              if (!target) return;
-              const tIdx = Number(target.dataset.t);
-              const sIdx = Number(target.dataset.s || 0);
-              if (target.dataset.kind === 'shot') {
-                const v = Math.max(0, Math.min(10, Number(val.replace(',', '.')) || 0));
-                state.teams[tIdx].shooters[sIdx].rounds[Number(target.dataset.r)][Number(target.dataset.k)] = v;
-              } else if (target.dataset.kind === 'shooter') {
-                state.teams[tIdx].shooters[sIdx].name = val.trim();
-              } else if (target.dataset.kind === 'team') {
-                state.teams[tIdx].name = val.trim();
-              }
-            });
-          });
+      body.querySelectorAll('input.shot').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const v = Math.max(0, Math.min(10, Number(String(inp.value).replace(',', '.')) || 0));
+          state.teams[Number(inp.dataset.t)].shooters[Number(inp.dataset.s)].rounds[Number(inp.dataset.r)][Number(inp.dataset.k)] = v;
           render();
           scheduleLiveSave();
         });
@@ -487,84 +566,110 @@
 
     function setTab(tab) {
       activeTab = tab;
-      document.getElementById('viewTeams').classList.toggle('hidden', tab !== 'teams');
-      document.getElementById('viewShooters').classList.toggle('hidden', tab !== 'shooters');
-      document.getElementById('viewGrid').classList.toggle('hidden', tab !== 'grid');
-      document.getElementById('tabTeams').classList.toggle('active', tab === 'teams');
-      document.getElementById('tabShooters').classList.toggle('active', tab === 'shooters');
-      document.getElementById('tabGrid').classList.toggle('active', tab === 'grid');
+      ['teams', 'shooters', 'roster', 'play', 'grid'].forEach((id) => {
+        document.getElementById('view' + id[0].toUpperCase() + id.slice(1)).classList.toggle('hidden', tab !== id);
+        document.getElementById('tab' + id[0].toUpperCase() + id.slice(1))?.classList.toggle('active', tab === id);
+      });
       render();
     }
 
     function applyAdminUi() {
       document.getElementById('modeBadge').textContent = isAdmin ? `Řídicí PC (${ADMIN_NICK})` : 'Pouze prohlížení';
-      document.getElementById('tabGrid').classList.toggle('hidden', !isAdmin);
+      ['tabRoster', 'tabPlay', 'tabGrid'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !isAdmin));
       document.getElementById('adminToolbar').classList.toggle('hidden', !isAdmin);
       document.getElementById('adminLoginBtn').classList.toggle('hidden', isAdmin);
-      if (!isAdmin && activeTab === 'grid') setTab('teams');
+      if (!isAdmin && ['roster', 'play', 'grid'].includes(activeTab)) setTab('teams');
       render();
     }
 
-    // Živý odběr pro všechny klienty (PC, mobily, TV)
     onValue(soutezRef, (snap) => {
       setSyncBadge('Živé spojení', 'ok');
-      if (!snap.exists()) {
-        document.getElementById('updatedLabel').textContent = 'Databáze je prázdná (nahraj JSON v řídicím PC)';
-        return;
-      }
-      if (isSaving) return;
-      state = snap.val();
+      if (!snap.exists() || isSaving) return;
+      state = { title: 'SOUTĚŽ STŘELBY MUŽI', status: 'prep', teams: [], ...snap.val() };
       render();
-    }, (err) => {
-      setSyncBadge(`Offline: ${err.message}`, 'err');
-    });
+    }, (err) => setSyncBadge(`Offline: ${err.message}`, 'err'));
 
-    // Obnova přihlášení v rámci aktuální relace prohlížeče
     isAdmin = sessionStorage.getItem(SESSION_KEY) === '1';
     applyAdminUi();
 
     document.getElementById('tabTeams').addEventListener('click', () => setTab('teams'));
     document.getElementById('tabShooters').addEventListener('click', () => setTab('shooters'));
+    document.getElementById('tabRoster').addEventListener('click', () => setTab('roster'));
+    document.getElementById('tabPlay').addEventListener('click', () => setTab('play'));
     document.getElementById('tabGrid').addEventListener('click', () => setTab('grid'));
     document.getElementById('searchInput').addEventListener('input', render);
     document.getElementById('tvBtn').addEventListener('click', () => document.body.classList.toggle('tv-mode'));
 
-    document.getElementById('adminLoginBtn').addEventListener('click', () => {
-      document.getElementById('loginBox').classList.remove('hidden');
-      document.getElementById('loginNick').focus();
-    });
+    document.getElementById('adminLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.remove('hidden'));
     document.getElementById('cancelLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.add('hidden'));
     document.getElementById('doLoginBtn').addEventListener('click', () => {
-      const nick = document.getElementById('loginNick').value.trim();
-      const pass = document.getElementById('loginPass').value;
-      if (nick === ADMIN_NICK && pass === ADMIN_PASS) {
+      if (document.getElementById('loginNick').value.trim() === ADMIN_NICK && document.getElementById('loginPass').value === ADMIN_PASS) {
         sessionStorage.setItem(SESSION_KEY, '1');
         isAdmin = true;
         document.getElementById('loginBox').classList.add('hidden');
         document.getElementById('loginPass').value = '';
         applyAdminUi();
-        setTab('grid');
-      } else {
-        alert('Neplatný nick nebo heslo.');
-      }
+        setTab(state.status === 'live' ? 'play' : 'roster');
+      } else alert('Neplatný nick nebo heslo.');
     });
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      sessionStorage.removeItem(SESSION_KEY);
-      isAdmin = false;
-      applyAdminUi();
+    document.getElementById('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(SESSION_KEY); isAdmin = false; applyAdminUi(); });
+
+    document.getElementById('startMatchBtn').addEventListener('click', () => { state.status = 'live'; render(); scheduleLiveSave(); setTab('play'); });
+    document.getElementById('finishMatchBtn').addEventListener('click', () => { state.status = 'done'; render(); scheduleLiveSave(); });
+    document.getElementById('prepMatchBtn').addEventListener('click', () => { state.status = 'prep'; render(); scheduleLiveSave(); });
+
+    document.getElementById('undoShotBtn').addEventListener('click', () => {
+      const last = shotHistory.pop();
+      if (!last) return;
+      state.teams[last.t].shooters[last.s].rounds[last.r][last.k] = last.prev;
+      playTeamIdx = last.t; playShooterIdx = last.s; playRound = last.r; playSlot = last.k;
+      render();
+      scheduleLiveSave();
+    });
+
+    document.getElementById('saveTitleBtn').addEventListener('click', () => {
+      state.title = document.getElementById('contestTitleInput').value.trim() || 'SOUTĚŽ STŘELBY MUŽI';
+      render();
+      scheduleLiveSave();
+    });
+    document.getElementById('addTeamBtn').addEventListener('click', () => {
+      const nextNo = (state.teams.reduce((m, t) => Math.max(m, Number(t.startNo) || 0), 0) || 0) + 1;
+      state.teams.push({
+        id: Date.now(),
+        startNo: nextNo,
+        name: `Nové družstvo ${nextNo}`,
+        shooters: [
+          { name: 'Střelec 1', rounds: emptyRounds() },
+          { name: 'Střelec 2', rounds: emptyRounds() },
+          { name: 'Střelec 3', rounds: emptyRounds() }
+        ]
+      });
+      render();
+      scheduleLiveSave();
+    });
+
+    document.getElementById('playTeamSelect').addEventListener('change', (e) => { playTeamIdx = Number(e.target.value); playShooterIdx = 0; playSlot = 0; renderClicker(); });
+    document.getElementById('playShooterSelect').addEventListener('change', (e) => { playShooterIdx = Number(e.target.value); playSlot = 0; renderClicker(); });
+    document.querySelectorAll('.round-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playRound = Number(btn.dataset.round);
+        playSlot = 0;
+        document.querySelectorAll('.round-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderClicker();
+      });
+    });
+    document.getElementById('prevShooterBtn').addEventListener('click', () => {
+      const len = state.teams[playTeamIdx]?.shooters?.length || 1;
+      playShooterIdx = (playShooterIdx - 1 + len) % len; playSlot = 0; renderClicker();
+    });
+    document.getElementById('nextShooterBtn').addEventListener('click', () => {
+      const len = state.teams[playTeamIdx]?.shooters?.length || 1;
+      playShooterIdx = (playShooterIdx + 1) % len; playSlot = 0; renderClicker();
     });
 
     document.getElementById('seedJsonBtn').addEventListener('click', async () => {
       const res = await fetch(`./data/soutez.json?v=${Date.now()}`, { cache: 'no-store' });
-      state = await res.json();
-      render();
-      scheduleLiveSave();
-    });
-    document.getElementById('importFileInput').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      pushHistory();
-      state = JSON.parse(await file.text());
+      state = { status: 'prep', ...(await res.json()) };
       render();
       scheduleLiveSave();
     });
@@ -572,38 +677,8 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `soutez-zaloha-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `soutez-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-    });
-    document.getElementById('addTeamBtn').addEventListener('click', () => {
-      pushHistory();
-      const nextId = (state.teams.reduce((m, t) => Math.max(m, t.id || 0), 0) || 0) + 1;
-      state.teams.push({
-        id: nextId,
-        startNo: state.teams.length + 1,
-        name: `Nové družstvo ${nextId}`,
-        shooters: [
-          { name: 'Střelec 1', rounds: [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]] },
-          { name: 'Střelec 2', rounds: [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]] },
-          { name: 'Střelec 3', rounds: [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]] }
-        ]
-      });
-      render();
-      scheduleLiveSave();
-    });
-    document.getElementById('undoBtn').addEventListener('click', () => {
-      if (!historyStack.length) return;
-      redoStack.push(cloneState());
-      state = historyStack.pop();
-      render();
-      scheduleLiveSave();
-    });
-    document.getElementById('redoBtn').addEventListener('click', () => {
-      if (!redoStack.length) return;
-      historyStack.push(cloneState());
-      state = redoStack.pop();
-      render();
-      scheduleLiveSave();
     });
   </script>
 </body>
