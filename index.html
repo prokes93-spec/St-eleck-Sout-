@@ -164,8 +164,8 @@
   <main>
     <div id="loginBox" class="login-box hidden">
       <strong>Přihlášení rozhodčího (jen řídicí PC):</strong>
-      <input id="loginEmail" type="email" placeholder="e-mail" />
-      <input id="loginPass" type="password" placeholder="heslo" />
+      <input id="loginNick" type="text" placeholder="nick (rozhodci)" autocomplete="username" />
+      <input id="loginPass" type="password" placeholder="heslo" autocomplete="current-password" />
       <button id="doLoginBtn" class="primary">Přihlásit</button>
       <button id="cancelLoginBtn">Zavřít</button>
     </div>
@@ -247,7 +247,6 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
     import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
     // 1. Doplň vlastní konfiguraci z Firebase Console (Project settings -> Your apps)
     const firebaseConfig = {
@@ -258,9 +257,13 @@
     };
     const DB_PATH = 'souteze/muzi';
 
+    // Přihlášení pro řídicí PC (klientská kontrola – viz upozornění výše)
+    const ADMIN_NICK = 'rozhodci';
+    const ADMIN_PASS = '2026strelba';
+    const SESSION_KEY = 'strelby_admin_session_v1';
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    const auth = getAuth(app);
     const soutezRef = ref(db, DB_PATH);
 
     let state = { title: 'SOUTĚŽ STŘELBY MUŽI', updatedAt: '', teams: [] };
@@ -493,6 +496,15 @@
       render();
     }
 
+    function applyAdminUi() {
+      document.getElementById('modeBadge').textContent = isAdmin ? `Řídicí PC (${ADMIN_NICK})` : 'Pouze prohlížení';
+      document.getElementById('tabGrid').classList.toggle('hidden', !isAdmin);
+      document.getElementById('adminToolbar').classList.toggle('hidden', !isAdmin);
+      document.getElementById('adminLoginBtn').classList.toggle('hidden', isAdmin);
+      if (!isAdmin && activeTab === 'grid') setTab('teams');
+      render();
+    }
+
     // Živý odběr pro všechny klienty (PC, mobily, TV)
     onValue(soutezRef, (snap) => {
       setSyncBadge('Živé spojení', 'ok');
@@ -507,16 +519,9 @@
       setSyncBadge(`Offline: ${err.message}`, 'err');
     });
 
-    // Auth stav jen pro řídicí PC
-    onAuthStateChanged(auth, (user) => {
-      isAdmin = Boolean(user);
-      document.getElementById('modeBadge').textContent = isAdmin ? `Řídicí PC (${user.email})` : 'Pouze prohlížení';
-      document.getElementById('tabGrid').classList.toggle('hidden', !isAdmin);
-      document.getElementById('adminToolbar').classList.toggle('hidden', !isAdmin);
-      document.getElementById('adminLoginBtn').classList.toggle('hidden', isAdmin);
-      if (!isAdmin && activeTab === 'grid') setTab('teams');
-      render();
-    });
+    // Obnova přihlášení v rámci aktuální relace prohlížeče
+    isAdmin = sessionStorage.getItem(SESSION_KEY) === '1';
+    applyAdminUi();
 
     document.getElementById('tabTeams').addEventListener('click', () => setTab('teams'));
     document.getElementById('tabShooters').addEventListener('click', () => setTab('shooters'));
@@ -524,20 +529,30 @@
     document.getElementById('searchInput').addEventListener('input', render);
     document.getElementById('tvBtn').addEventListener('click', () => document.body.classList.toggle('tv-mode'));
 
-    document.getElementById('adminLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.remove('hidden'));
+    document.getElementById('adminLoginBtn').addEventListener('click', () => {
+      document.getElementById('loginBox').classList.remove('hidden');
+      document.getElementById('loginNick').focus();
+    });
     document.getElementById('cancelLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.add('hidden'));
-    document.getElementById('doLoginBtn').addEventListener('click', async () => {
-      const email = document.getElementById('loginEmail').value.trim();
+    document.getElementById('doLoginBtn').addEventListener('click', () => {
+      const nick = document.getElementById('loginNick').value.trim();
       const pass = document.getElementById('loginPass').value;
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
+      if (nick === ADMIN_NICK && pass === ADMIN_PASS) {
+        sessionStorage.setItem(SESSION_KEY, '1');
+        isAdmin = true;
         document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('loginPass').value = '';
+        applyAdminUi();
         setTab('grid');
-      } catch (err) {
-        alert(`Přihlášení selhalo: ${err.message}`);
+      } else {
+        alert('Neplatný nick nebo heslo.');
       }
     });
-    document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      isAdmin = false;
+      applyAdminUi();
+    });
 
     document.getElementById('seedJsonBtn').addEventListener('click', async () => {
       const res = await fetch(`./data/soutez.json?v=${Date.now()}`, { cache: 'no-store' });
