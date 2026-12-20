@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SOUTĚŽ STŘELBY MUŽI — Excel Editor & Přehled</title>
+  <title>SOUTĚŽ STŘELBY MUŽI — LIVE</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -18,6 +18,7 @@
       --bronze: #fb923c;
       --ok: #22c55e;
       --warn: #f59e0b;
+      --err: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -87,7 +88,9 @@
     .rank-3 { color: var(--bronze); font-weight: 700; }
     .hidden { display: none !important; }
     .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; background: var(--panel-2); color: var(--accent); }
-    .pill.dirty { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .pill.ok { color: var(--ok); }
+    .pill.warn { color: var(--warn); }
+    .pill.err { color: var(--err); }
     .toolbar {
       background: rgba(56, 189, 248, 0.1);
       border: 1px solid var(--accent);
@@ -99,6 +102,17 @@
       gap: 8px;
       align-items: center;
       justify-content: space-between;
+    }
+    .login-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
     .cell-input {
       width: 100%;
@@ -114,11 +128,7 @@
     .cell-input.shot { width: 42px; text-align: center; padding: 4px 2px; }
     .cell-input.name { min-width: 165px; text-align: left; }
     .cell-input.start { width: 52px; text-align: center; }
-    .cell-input:focus {
-      outline: none;
-      background: var(--panel-2);
-      border-color: var(--accent);
-    }
+    .cell-input:focus { outline: none; background: var(--panel-2); border-color: var(--accent); }
     .team-sum-row td {
       background: rgba(11, 18, 32, 0.85);
       font-weight: 700;
@@ -128,17 +138,6 @@
     .round-hdr-1 { background: #172554 !important; color: #bae6fd !important; }
     .round-hdr-2 { background: #134e4a !important; color: #99f6e4 !important; }
     .round-hdr-3 { background: #3b0764 !important; color: #e9d5ff !important; }
-    .gh-modal {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
     body.tv-mode th, body.tv-mode td { font-size: 1.2rem; padding: 12px 10px; }
   </style>
 </head>
@@ -147,41 +146,43 @@
     <div class="title-wrap">
       <h1 id="pageTitle">SOUTĚŽ STŘELBY MUŽI</h1>
       <div class="meta">
-        <span id="updatedLabel">Načítám…</span>
+        <span id="updatedLabel">Připojuji…</span>
+        <span id="syncBadge" class="pill warn">Čekám na spojení</span>
         <span id="modeBadge" class="pill">Pouze prohlížení</span>
-        <span id="dirtyBadge" class="pill hidden">Neuložené změny</span>
       </div>
     </div>
     <div class="controls">
       <button id="tabTeams" class="active">Družstva</button>
       <button id="tabShooters">Jednotlivci</button>
-      <button id="tabGrid" class="hidden">Excel mřížka (PC)</button>
+      <button id="tabGrid" class="hidden">Live Excel mřížka</button>
       <input id="searchInput" type="search" placeholder="Hledat družstvo / střelce…" />
       <button id="tvBtn">TV režim</button>
-      <button id="refreshBtn">Obnovit</button>
+      <button id="adminLoginBtn">Řídicí PC</button>
     </div>
   </header>
 
   <main>
+    <div id="loginBox" class="login-box hidden">
+      <strong>Přihlášení rozhodčího (jen řídicí PC):</strong>
+      <input id="loginEmail" type="email" placeholder="e-mail" />
+      <input id="loginPass" type="password" placeholder="heslo" />
+      <button id="doLoginBtn" class="primary">Přihlásit</button>
+      <button id="cancelLoginBtn">Zavřít</button>
+    </div>
+
     <div id="adminToolbar" class="toolbar hidden">
       <div class="controls">
         <button id="undoBtn">Zpět (Ctrl+Z)</button>
         <button id="redoBtn">Vpřed (Ctrl+Y)</button>
         <button id="addTeamBtn">+ Družstvo</button>
-        <button id="exportJsonBtn">Stáhnout soutez.json</button>
-        <button id="ghConfigBtn">GitHub uložení</button>
-        <button id="publishGhBtn" class="primary">Uložit na GitHub</button>
+        <button id="seedJsonBtn">Nahrát z ./data/soutez.json</button>
+        <label class="pill" style="cursor:pointer; padding:7px 11px;">
+          Import JSON <input id="importFileInput" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="exportJsonBtn">Export zálohy</button>
+        <button id="logoutBtn">Odhlásit</button>
       </div>
-      <div class="meta">Tip: Klikni do buňky, piš nebo vlož blok <code>Ctrl+V</code> z Excelu.</div>
-    </div>
-
-    <div id="ghConfigBar" class="gh-modal hidden">
-      <input id="ghOwner" placeholder="Owner (např. jan-novak)" style="width:160px" />
-      <input id="ghRepo" placeholder="Repo (např. strelby-web)" style="width:170px" />
-      <input id="ghBranch" placeholder="Branch (main)" value="main" style="width:95px" />
-      <input id="ghToken" type="password" placeholder="Fine-grained PAT (jen toto PC)" style="width:240px" />
-      <button id="saveGhConfigBtn">Uložit nastavení</button>
-      <button id="lockAdminBtn">Zamknout PC</button>
+      <div class="meta">Každá změna se ukládá živě (300 ms debounce).</div>
     </div>
 
     <section id="viewTeams" class="card">
@@ -224,7 +225,7 @@
 
     <section id="viewGrid" class="card hidden">
       <div class="table-wrap">
-        <table id="excelTable">
+        <table>
           <thead>
             <tr>
               <th>Start</th>
@@ -243,34 +244,64 @@
     </section>
   </main>
 
-  <script>
-    const DATA_URL = './data/soutez.json';
-    const POLL_MS = 25000;
-    const ADMIN_PIN = '2026';
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+    // 1. Doplň vlastní konfiguraci z Firebase Console (Project settings -> Your apps)
+    const firebaseConfig = {
+      apiKey: 'DOPLN_API_KEY',
+      authDomain: 'DOPLN_PROJECT.firebaseapp.com',
+      databaseURL: 'https://DOPLN_PROJECT-default-rtdb.europe-west1.firebasedatabase.app',
+      projectId: 'DOPLN_PROJECT'
+    };
+    const DB_PATH = 'souteze/muzi';
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+    const soutezRef = ref(db, DB_PATH);
 
     let state = { title: 'SOUTĚŽ STŘELBY MUŽI', updatedAt: '', teams: [] };
     let historyStack = [];
     let redoStack = [];
     let isAdmin = false;
-    let isDirty = false;
+    let isSaving = false;
+    let saveTimer = null;
     let activeTab = 'teams';
 
     const sum = (arr) => (arr || []).reduce((a, b) => a + Number(b || 0), 0);
+    const cloneState = () => JSON.parse(JSON.stringify(state));
 
-    function cloneState() {
-      return JSON.parse(JSON.stringify(state));
+    function setSyncBadge(text, cls) {
+      const el = document.getElementById('syncBadge');
+      el.textContent = text;
+      el.className = `pill ${cls}`;
     }
 
     function pushHistory() {
       historyStack.push(cloneState());
       if (historyStack.length > 60) historyStack.shift();
       redoStack = [];
-      markDirty(true);
     }
 
-    function markDirty(val) {
-      isDirty = val;
-      document.getElementById('dirtyBadge').classList.toggle('hidden', !val);
+    function scheduleLiveSave() {
+      if (!isAdmin) return;
+      setSyncBadge('Ukládám…', 'warn');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        isSaving = true;
+        try {
+          state.updatedAt = new Date().toISOString();
+          await set(soutezRef, state);
+          setSyncBadge('Živě uloženo', 'ok');
+        } catch (err) {
+          setSyncBadge(`Chyba zápisu: ${err.message}`, 'err');
+        } finally {
+          setTimeout(() => { isSaving = false; }, 250);
+        }
+      }, 300);
     }
 
     function computeStandings(data) {
@@ -305,9 +336,9 @@
       return { teams, sortedTeams, shooters };
     }
 
-    function rankClass(r) {
-      return r === 1 ? 'rank-1' : r === 2 ? 'rank-2' : r === 3 ? 'rank-3' : '';
-    }
+    const rankClass = (r) => (r === 1 ? 'rank-1' : r === 2 ? 'rank-2' : r === 3 ? 'rank-3' : '');
+    const escapeAttr = (s) => String(s || '').replace(/"/g, '&quot;');
+    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
     function render() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
@@ -315,8 +346,8 @@
 
       document.getElementById('pageTitle').textContent = state.title || 'SOUTĚŽ STŘELBY MUŽI';
       document.getElementById('updatedLabel').textContent = state.updatedAt
-        ? `Aktualizováno: ${new Date(state.updatedAt).toLocaleString('cs-CZ')}`
-        : 'Bez časového údaje';
+        ? `Aktualizováno: ${new Date(state.updatedAt).toLocaleTimeString('cs-CZ')}`
+        : 'Čekám na data';
 
       document.getElementById('teamsBody').innerHTML = sortedTeams
         .filter((t) => !q || t.name.toLowerCase().includes(q) || t.shooters.some((s) => s.name.toLowerCase().includes(q)))
@@ -324,7 +355,7 @@
           <tr>
             <td class="${rankClass(t.rank)}">${t.rank}.</td>
             <td>${t.startNo}</td>
-            <td><strong>${t.name}</strong></td>
+            <td><strong>${escapeHtml(t.name)}</strong></td>
             <td class="num">${t.r1}</td>
             <td class="num">${t.r2}</td>
             <td class="num">${t.r3}</td>
@@ -337,8 +368,8 @@
         .map((s) => `
           <tr>
             <td class="${rankClass(s.rank)}">${s.rank}.</td>
-            <td>${s.name}</td>
-            <td>${s.teamName}</td>
+            <td>${escapeHtml(s.name)}</td>
+            <td>${escapeHtml(s.teamName)}</td>
             <td class="num">${s.r1}</td>
             <td class="num">${s.r2}</td>
             <td class="num">${s.r3}</td>
@@ -350,18 +381,21 @@
     }
 
     function renderExcelGrid(teams) {
+      const activeEl = document.activeElement;
+      const focusKey = activeEl?.dataset?.key || null;
+
       const rows = [];
       teams.forEach((t, tIdx) => {
         t.shooters.forEach((s, sIdx) => {
           const shotCells = [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((k) =>
-            `<td><input class="cell-input shot" data-kind="shot" data-t="${tIdx}" data-s="${sIdx}" data-r="${r}" data-k="${k}" value="${s.rounds[r][k]}" /></td>`
+            `<td><input class="cell-input shot" data-key="shot-${tIdx}-${sIdx}-${r}-${k}" data-kind="shot" data-t="${tIdx}" data-s="${sIdx}" data-r="${r}" data-k="${k}" value="${s.rounds[r][k]}" /></td>`
           ).join('') + `<td class="num">${s['r' + (r + 1)]}</td>`).join('');
 
           rows.push(`
             <tr>
-              <td>${sIdx === 0 ? `<input class="cell-input start" data-kind="start" data-t="${tIdx}" value="${t.startNo}" />` : ''}</td>
-              <td>${sIdx === 0 ? `<input class="cell-input name" data-kind="team" data-t="${tIdx}" value="${escapeAttr(t.name)}" />` : ''}</td>
-              <td><input class="cell-input name" data-kind="shooter" data-t="${tIdx}" data-s="${sIdx}" value="${escapeAttr(s.name)}" /></td>
+              <td>${sIdx === 0 ? `<input class="cell-input start" data-key="start-${tIdx}" data-kind="start" data-t="${tIdx}" value="${t.startNo}" />` : ''}</td>
+              <td>${sIdx === 0 ? `<input class="cell-input name" data-key="team-${tIdx}" data-kind="team" data-t="${tIdx}" value="${escapeAttr(t.name)}" />` : ''}</td>
+              <td><input class="cell-input name" data-key="shooter-${tIdx}-${sIdx}" data-kind="shooter" data-t="${tIdx}" data-s="${sIdx}" value="${escapeAttr(s.name)}" /></td>
               ${shotCells}
               <td class="num"><strong>${s.total}</strong></td>
               <td></td>
@@ -383,20 +417,18 @@
       const body = document.getElementById('excelBody');
       body.innerHTML = rows.join('');
       wireGridEvents(body);
-    }
 
-    function escapeAttr(str) {
-      return String(str || '').replace(/"/g, '&quot;');
-    }
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      if (focusKey) {
+        const next = body.querySelector(`[data-key="${focusKey}"]`);
+        if (next) next.focus();
+      }
     }
 
     function wireGridEvents(body) {
       const inputs = [...body.querySelectorAll('input.cell-input')];
 
-      body.querySelectorAll('input.cell-input').forEach((inp) => {
-        inp.addEventListener('change', () => {
+      inputs.forEach((inp) => {
+        const applyChange = () => {
           pushHistory();
           const tIdx = Number(inp.dataset.t);
           const sIdx = Number(inp.dataset.s || 0);
@@ -405,16 +437,17 @@
           else if (kind === 'team') state.teams[tIdx].name = inp.value;
           else if (kind === 'shooter') state.teams[tIdx].shooters[sIdx].name = inp.value;
           else if (kind === 'shot') {
-            const v = Math.max(0, Math.min(10, Number(inp.value) || 0));
+            const v = Math.max(0, Math.min(10, Number(String(inp.value).replace(',', '.')) || 0));
             state.teams[tIdx].shooters[sIdx].rounds[Number(inp.dataset.r)][Number(inp.dataset.k)] = v;
           }
-          state.updatedAt = new Date().toISOString();
           render();
-        });
+          scheduleLiveSave();
+        };
 
+        inp.addEventListener('change', applyChange);
         inp.addEventListener('keydown', (e) => {
           const idx = inputs.indexOf(inp);
-          if (e.key === 'Enter') { e.preventDefault(); inputs[idx + 1]?.focus(); }
+          if (e.key === 'Enter') { e.preventDefault(); applyChange(); inputs[idx + 1]?.focus(); }
           if (e.key === 'ArrowRight' && inp.selectionEnd === inp.value.length) inputs[idx + 1]?.focus();
           if (e.key === 'ArrowLeft' && inp.selectionStart === 0) inputs[idx - 1]?.focus();
         });
@@ -443,8 +476,8 @@
               }
             });
           });
-          state.updatedAt = new Date().toISOString();
           render();
+          scheduleLiveSave();
         });
       });
     }
@@ -460,100 +493,72 @@
       render();
     }
 
-    async function loadRemote() {
-      if (isDirty && isAdmin) return;
-      try {
-        const res = await fetch(`${DATA_URL}?v=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        state = await res.json();
-        markDirty(false);
-        render();
-      } catch (err) {
-        document.getElementById('updatedLabel').textContent = `Chyba načtení (${err.message})`;
-      }
-    }
-
-    function loadGhConfig() {
-      const cfg = JSON.parse(localStorage.getItem('strelby_gh_cfg') || '{}');
-      document.getElementById('ghOwner').value = cfg.owner || '';
-      document.getElementById('ghRepo').value = cfg.repo || '';
-      document.getElementById('ghBranch').value = cfg.branch || 'main';
-      document.getElementById('ghToken').value = cfg.token || '';
-      return cfg;
-    }
-
-    async function publishToGitHub() {
-      const cfg = loadGhConfig();
-      if (!cfg.owner || !cfg.repo || !cfg.token) {
-        document.getElementById('ghConfigBar').classList.remove('hidden');
-        alert('Nejdřív vyplň Owner, Repo a Fine-grained PAT.');
+    // Živý odběr pro všechny klienty (PC, mobily, TV)
+    onValue(soutezRef, (snap) => {
+      setSyncBadge('Živé spojení', 'ok');
+      if (!snap.exists()) {
+        document.getElementById('updatedLabel').textContent = 'Databáze je prázdná (nahraj JSON v řídicím PC)';
         return;
       }
-      state.updatedAt = new Date().toISOString();
-      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/data/soutez.json`;
-      const headers = {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json'
-      };
-      const metaRes = await fetch(apiUrl, { headers, cache: 'no-store' });
-      if (!metaRes.ok) throw new Error(`SHA HTTP ${metaRes.status}`);
-      const meta = await metaRes.json();
-
-      const jsonText = JSON.stringify(state, null, 2);
-      const bytes = new TextEncoder().encode(jsonText);
-      let bin = '';
-      bytes.forEach((b) => { bin += String.fromCharCode(b); });
-
-      const putRes = await fetch(apiUrl, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({
-          message: `Live aktualizace výsledků (${new Date().toLocaleTimeString('cs-CZ')})`,
-          content: btoa(bin),
-          sha: meta.sha,
-          branch: cfg.branch || 'main'
-        })
-      });
-      if (!putRes.ok) throw new Error(`Uložení HTTP ${putRes.status}`);
-      markDirty(false);
+      if (isSaving) return;
+      state = snap.val();
       render();
-      alert('Uloženo na GitHub. Do ~1 minuty se aktualizuje GitHub Pages.');
-    }
+    }, (err) => {
+      setSyncBadge(`Offline: ${err.message}`, 'err');
+    });
 
-    function initAdmin() {
-      if (new URLSearchParams(location.search).get('admin') !== '1') return;
-      if (sessionStorage.getItem('strelby_admin_ok') !== '1') {
-        if (prompt('Zadejte PIN pro řídicí PC:') !== ADMIN_PIN) return;
-        sessionStorage.setItem('strelby_admin_ok', '1');
-      }
-      isAdmin = true;
-      loadGhConfig();
-      document.getElementById('modeBadge').textContent = 'Řídicí PC';
-      document.getElementById('tabGrid').classList.remove('hidden');
-      document.getElementById('adminToolbar').classList.remove('hidden');
-    }
+    // Auth stav jen pro řídicí PC
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user);
+      document.getElementById('modeBadge').textContent = isAdmin ? `Řídicí PC (${user.email})` : 'Pouze prohlížení';
+      document.getElementById('tabGrid').classList.toggle('hidden', !isAdmin);
+      document.getElementById('adminToolbar').classList.toggle('hidden', !isAdmin);
+      document.getElementById('adminLoginBtn').classList.toggle('hidden', isAdmin);
+      if (!isAdmin && activeTab === 'grid') setTab('teams');
+      render();
+    });
 
     document.getElementById('tabTeams').addEventListener('click', () => setTab('teams'));
     document.getElementById('tabShooters').addEventListener('click', () => setTab('shooters'));
     document.getElementById('tabGrid').addEventListener('click', () => setTab('grid'));
     document.getElementById('searchInput').addEventListener('input', render);
-    document.getElementById('refreshBtn').addEventListener('click', () => { markDirty(false); loadRemote(); });
     document.getElementById('tvBtn').addEventListener('click', () => document.body.classList.toggle('tv-mode'));
-    document.getElementById('ghConfigBtn').addEventListener('click', () => document.getElementById('ghConfigBar').classList.toggle('hidden'));
-    document.getElementById('saveGhConfigBtn').addEventListener('click', () => {
-      localStorage.setItem('strelby_gh_cfg', JSON.stringify({
-        owner: document.getElementById('ghOwner').value.trim(),
-        repo: document.getElementById('ghRepo').value.trim(),
-        branch: document.getElementById('ghBranch').value.trim() || 'main',
-        token: document.getElementById('ghToken').value.trim()
-      }));
-      document.getElementById('ghConfigBar').classList.add('hidden');
+
+    document.getElementById('adminLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.remove('hidden'));
+    document.getElementById('cancelLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.add('hidden'));
+    document.getElementById('doLoginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        document.getElementById('loginBox').classList.add('hidden');
+        setTab('grid');
+      } catch (err) {
+        alert(`Přihlášení selhalo: ${err.message}`);
+      }
     });
-    document.getElementById('publishGhBtn').addEventListener('click', () => publishToGitHub().catch((e) => alert(e.message)));
-    document.getElementById('lockAdminBtn').addEventListener('click', () => {
-      sessionStorage.removeItem('strelby_admin_ok');
-      location.href = location.pathname;
+    document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+
+    document.getElementById('seedJsonBtn').addEventListener('click', async () => {
+      const res = await fetch(`./data/soutez.json?v=${Date.now()}`, { cache: 'no-store' });
+      state = await res.json();
+      render();
+      scheduleLiveSave();
+    });
+    document.getElementById('importFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      pushHistory();
+      state = JSON.parse(await file.text());
+      render();
+      scheduleLiveSave();
+    });
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `soutez-zaloha-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
     });
     document.getElementById('addTeamBtn').addEventListener('click', () => {
       pushHistory();
@@ -569,32 +574,22 @@
         ]
       });
       render();
-    });
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      state.updatedAt = new Date().toISOString();
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'soutez.json';
-      a.click();
-      markDirty(false);
+      scheduleLiveSave();
     });
     document.getElementById('undoBtn').addEventListener('click', () => {
       if (!historyStack.length) return;
       redoStack.push(cloneState());
       state = historyStack.pop();
       render();
+      scheduleLiveSave();
     });
     document.getElementById('redoBtn').addEventListener('click', () => {
       if (!redoStack.length) return;
       historyStack.push(cloneState());
       state = redoStack.pop();
       render();
+      scheduleLiveSave();
     });
-
-    initAdmin();
-    loadRemote();
-    setInterval(loadRemote, POLL_MS);
   </script>
 </body>
 </html>
