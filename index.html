@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SOUTĚŽ STŘELBY MUŽI — LIVE ŘÍZENÍ</title>
+  <title>SOUTĚŽ STŘELBY — TURNAJ LIVE</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -58,16 +58,37 @@
     button.primary { background: var(--ok); color: #052e16; border-color: var(--ok); }
     button.warn { background: var(--warn); color: #1c1917; border-color: var(--warn); }
     button.danger { background: rgba(239, 68, 68, 0.18); color: #fecaca; border-color: var(--err); }
-    main { max-width: 1480px; margin: 0 auto; padding: 14px; }
+    main { max-width: 1560px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 12px;
       overflow: hidden;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .cat-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      border-left: 6px solid var(--cat-color, var(--accent));
+      background: linear-gradient(90deg, color-mix(in srgb, var(--cat-color, var(--accent)) 18%, transparent), var(--panel-2));
+    }
+    .cat-header h2 { margin: 0; font-size: 1rem; display: flex; gap: 8px; align-items: center; }
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0f172a;
+      background: var(--cat-color, var(--accent));
     }
     .card-pad { padding: 14px; }
-    .table-wrap { overflow: auto; max-height: 76vh; }
+    .table-wrap { overflow: auto; max-height: 68vh; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td {
       padding: 7px 8px;
@@ -89,6 +110,7 @@
     .rank-1 { color: var(--gold); font-weight: 700; }
     .rank-2 { color: var(--silver); font-weight: 700; }
     .rank-3 { color: var(--bronze); font-weight: 700; }
+    .ten-badge { color: var(--gold); font-weight: 700; }
     .hidden { display: none !important; }
     .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; background: var(--panel-2); color: var(--accent); }
     .pill.ok { color: var(--ok); }
@@ -106,38 +128,151 @@
       align-items: center;
       justify-content: space-between;
     }
-    .clicker-grid {
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+    }
+    .rules-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+    .rules-grid label.inline-check {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      font-size: 0.86rem;
+      padding-top: 16px;
+    }
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      font-size: 0.82rem;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Nové rozložení živého klikání: nahoře ovládání, pod tím všichni 3 hráči vedle sebe */
+    .play-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border-left: 5px solid var(--cat-color, var(--accent));
+      background: var(--panel-2);
+    }
+    .players-board {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 14px;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .player-card {
+      background: var(--panel-2);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .player-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+    .player-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .player-card-name { font-size: 1rem; font-weight: 700; }
+    .player-card-sum { font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .player-card-sum strong { color: var(--text); }
+    .slots { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .live-clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+    .slot {
+      width: 82px;
+      height: 82px;
+      aspect-ratio: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid var(--line);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 2.05rem;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    /* Barevné odlišení políček se zadanými body */
+    .slot.filled {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #f8fafc;
+    }
+    .slot.filled.is-ten {
+      background: rgba(250, 204, 21, 0.25);
+      border-color: #facc15;
+      color: #fef08a;
+    }
+    .slot.filled.is-zero {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .slot.active {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .keypad-wrap {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
     }
     .keypad {
       display: grid;
-      grid-template-columns: repeat(6, minmax(46px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
-    .key-btn {
-      padding: 14px 0;
-      font-size: 1.15rem;
-      border-radius: 10px;
-      background: var(--panel-2);
-    }
+    .key-btn { padding: 18px 0; font-size: 1.65rem; font-weight: 800; border-radius: 12px; background: var(--panel); }
     .key-btn:hover { background: var(--accent); color: #082f49; }
-    .slots { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    .slot {
-      min-width: 44px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--line);
-      text-align: center;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .slot.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .key-btn.key-ten { border-color: var(--gold); color: var(--gold); }
+    .key-btn.key-ten:hover { background: var(--gold); color: #0f172a; }
+
     .team-roster {
       border: 1px solid var(--line);
+      border-left: 5px solid var(--cat-color, var(--accent));
       border-radius: 10px;
       padding: 12px;
       margin-bottom: 12px;
@@ -146,28 +281,506 @@
     .roster-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .player-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
     .cell-input {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+      padding: 5px 7px; color: var(--text); font-size: 0.88rem;
+    }
+    .cell-input.shot {
+      width: 64px; height: 64px; text-align: center; padding: 4px; font-size: 1.45rem; font-weight: 800;
+      background: rgba(15, 23, 42, 0.55); border-color: var(--line); color: var(--muted);
+    }
+    .cell-input.shot.filled {
+      background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #f8fafc; font-weight: 700;
+    }
+    .cell-input.shot.filled.is-ten {
+      background: rgba(250, 204, 21, 0.25); border-color: #facc15; color: #fef08a;
+    }
+    .cell-input.shot.filled.is-zero {
+      background: rgba(239, 68, 68, 0.22); border-color: #ef4444; color: #fecaca;
+    }
+    .cell-input.shot:focus { background: var(--panel-2); border-color: var(--ok); outline: none; }
+    body.tv-mode th, body.tv-mode td { font-size: 1.25rem; padding: 12px 11px; }
+
+    /* Čistý TV režim přes celou obrazovku */
+    body.tv-mode {
+      overflow: hidden;
+    }
+    body.tv-mode header,
+    body.tv-mode #tvBar,
+    body.tv-mode #pagerBar,
+    body.tv-mode #adminToolbar,
+    body.tv-mode #loginBox {
+      display: none !important;
+    }
+    body.tv-mode main {
+      max-width: 100%;
+      width: 100vw;
+      height: 100vh;
+      padding: 16px 20px;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    body.tv-mode #viewTeams,
+    body.tv-mode #viewShooters {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    body.tv-mode #viewTeams.hidden,
+    body.tv-mode #viewShooters.hidden {
+      display: none !important;
+    }
+    body.tv-mode .card {
+      flex: 1;
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-radius: 16px;
+    }
+    body.tv-mode .cat-header {
+      padding: 14px 22px;
+    }
+    body.tv-mode .cat-header h2 {
+      font-size: 1.65rem;
+    }
+    body.tv-mode .cat-badge {
+      font-size: 1.1rem;
+      padding: 4px 14px;
+    }
+    body.tv-mode .table-wrap {
+      flex: 1;
+      max-height: none;
+      overflow: auto;
+    }
+    body.tv-mode th {
+      font-size: 1rem;
+      padding: 12px 14px;
+    }
+    body.tv-mode td {
+      font-size: 1.4rem;
+      padding: 14px 14px;
+    }
+    body.tv-mode tr.tv-row-compact td {
+      font-size: 1.02rem !important;
+      padding: 7px 14px !important;
+      line-height: 1.25;
+    }
+    body.tv-mode tr.tv-row-compact strong {
+      font-weight: 600;
+    }
+
+
+    .tv-timer-badge {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      z-index: 9999;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(6px);
+      gap: 8px;
+      align-items: center;
+    }
+    body.tv-mode .tv-timer-badge {
+      display: none !important;
+    }
+    .tv-clock-badge {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 60px;
+      z-index: 9999;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.96rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(6px);
+      align-items: center;
+    }
+    body.tv-mode .tv-clock-badge {
+      display: inline-flex;
+    }
+    .undo-toast {
+      font-size: 0.82rem;
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .tv-exit-btn {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 9999;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(248, 250, 252, 0.55);
+      font-size: 1.2rem;
+      line-height: 1;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: opacity 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+    }
+    .tv-exit-btn:hover {
+      background: rgba(239, 68, 68, 0.85);
+      border-color: rgba(255, 255, 255, 0.6);
+      color: #fff;
+      transform: scale(1.08);
+    }
+    body.tv-mode .tv-exit-btn {
+      display: inline-flex;
+    }
+    .tv-progress {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.65;
+      transition: width 0.9s linear;
+      z-index: 9998;
+    }
+    body.tv-mode .tv-progress {
+      display: block;
+    }
+
+    body.tv-mode .table-wrap {
+      overflow-y: auto;
+      overflow-x: auto;
+      scroll-behavior: auto;
+      scrollbar-width: none;
+    }
+    body.tv-mode .table-wrap::-webkit-scrollbar {
+      display: none;
+    }
+    body.tv-mode .tv-pinned-top {
+      flex-shrink: 0;
+      border-bottom: 2px solid var(--accent);
+      background: var(--panel-2);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      z-index: 6;
+    }
+    body.tv-mode .tv-pinned-top table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    body.tv-mode .tv-pinned-top td {
+      font-size: 1.4rem !important;
+      padding: 14px 14px !important;
+    }
+    body.tv-mode .tv-pinned-top tr.tv-pin-sep td {
+      padding: 0;
+      height: 3px;
+      font-size: 0;
+      line-height: 0;
+      background: var(--accent);
+      border-bottom: none;
+    }
+    .tv-ref-bar {
+      display: none;
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: 10px;
+      z-index: 9997;
+      background: rgba(11, 18, 32, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    body.tv-mode .tv-ref-bar {
+      display: flex;
+    }
+    .tv-ref-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      white-space: nowrap;
+    }
+    .tv-ref-item.now {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.16);
+      font-weight: 700;
+    }
+    body.tv-mode main {
+      padding-bottom: 66px;
+    }
+    body.tv-mode .tv-progress {
+      bottom: 0;
+      z-index: 9999;
+    }
+
+
+    .tv-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .tv-modal {
+      width: 100%;
+      max-width: 520px;
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 5px 7px;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .tv-modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+    }
+    .tv-modal-head h3 { margin: 0; font-size: 1.05rem; }
+    .tv-modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .tv-field { display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; color: var(--muted); }
+    .tv-field strong { color: var(--text); }
+    .tv-check-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tv-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
       color: var(--text);
       font-size: 0.88rem;
+      cursor: pointer;
     }
-    .cell-input.shot { width: 42px; text-align: center; padding: 4px 2px; background: transparent; border-color: transparent; }
-    .cell-input.shot:focus { background: var(--panel-2); border-color: var(--accent); outline: none; }
-    .team-sum-row td { background: rgba(11, 18, 32, 0.85); font-weight: 700; border-bottom: 2px solid var(--line); }
-    .round-hdr-1 { background: #172554 !important; color: #bae6fd !important; }
-    .round-hdr-2 { background: #134e4a !important; color: #99f6e4 !important; }
-    .round-hdr-3 { background: #3b0764 !important; color: #e9d5ff !important; }
-    body.tv-mode th, body.tv-mode td { font-size: 1.2rem; padding: 12px 10px; }
+
+    .tv-times-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow: auto;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+    }
+    .tv-time-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: var(--panel);
+    }
+    .tv-time-row input {
+      width: 78px;
+      padding: 4px 7px;
+      text-align: right;
+    }
+
+    .tv-modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      background: var(--panel-2);
+    }
+
+
+
+    .team-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      border: 2px solid var(--cat-color, var(--accent));
+      border-left: 10px solid var(--cat-color, var(--accent));
+      background: linear-gradient(90deg, color-mix(in srgb, var(--cat-color, var(--accent)) 28%, transparent), var(--panel-2));
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 10px 28px rgba(0,0,0,0.28);
+    }
+    .team-hero-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .team-hero-title { font-size: 1.75rem; font-weight: 900; line-height: 1.15; margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .team-hero-stats { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hero-stat { background: rgba(15,23,42,0.75); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; text-align: right; }
+    .hero-stat span { display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .hero-stat strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+    .neighbor-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .neighbor-card {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--cat-color, var(--line));
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .neighbor-card:hover { border-color: var(--accent); }
+    .neighbor-card.current { border-color: var(--ok); background: rgba(34, 197, 94, 0.12); }
+    .neighbor-role { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .neighbor-name { font-size: 1rem; font-weight: 800; color: var(--text); }
+    .neighbor-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .tv-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--gold);
+      background: rgba(250, 204, 21, 0.1);
+    }
+    .pager-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+    }
+    .pager-dots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    body.tv-mode header .controls > button:not(#tvBtn),
+    body.tv-mode header .controls > input,
+    body.tv-mode header .controls > select,
+    body.tv-mode #adminToolbar,
+    body.tv-mode #loginBox { display: none !important; }
+    body.tv-mode .table-wrap { max-height: 76vh; }
+
   </style>
 </head>
 <body>
+  <button id="tvExitBtn" class="tv-exit-btn" title="Ukončit TV režim (Esc)" aria-label="Ukončit TV režim">✕</button>
+  <div id="tvProgress" class="tv-progress" style="width:100%"></div>
+  <div id="tvTimerBadge" class="tv-timer-badge" aria-live="polite">TV · -- s</div>
+  <div id="tvClockBadge" class="tv-clock-badge" aria-live="off">--:--:--</div>
+  <div id="tvRefBar" class="tv-ref-bar" aria-live="polite"></div>
+
+
+  <div id="tvSetupModal" class="tv-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tvModalTitle">
+    <div class="tv-modal">
+      <div class="tv-modal-head">
+        <h3 id="tvModalTitle">Nastavení TV režimu před spuštěním</h3>
+        <button id="tvModalCloseBtn" type="button" title="Zavřít">✕</button>
+      </div>
+      <div class="tv-modal-body">
+        <div class="tv-field">
+          <strong>Co promítat</strong>
+          <div class="tv-check-row">
+            <label class="tv-check-pill"><input id="tvCfgTeams" type="checkbox" checked /> Družstva</label>
+            <label class="tv-check-pill"><input id="tvCfgShooters" type="checkbox" checked /> Jednotlivci</label>
+          </div>
+        </div>
+        <div class="tv-field">
+          <strong>Kategorie v rotaci</strong>
+          <div id="tvCfgCats" class="tv-check-row"></div>
+        </div>
+        <div class="tv-field">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>Čas u jednotlivých oken (sekundy)</strong>
+            <button id="tvApplyDefaultTimesBtn" type="button" style="padding:3px 9px; font-size:0.78rem;">Sjednotit dle výchozího</button>
+          </div>
+          <div id="tvCfgSlideTimes" class="tv-times-list"></div>
+        </div>
+        <div class="rules-grid" style="margin-bottom:0;">
+          <label>Výchozí interval (s)
+            <select id="tvCfgInterval">
+              <option value="5">5 s</option>
+              <option value="8">8 s</option>
+              <option value="12" selected>12 s</option>
+              <option value="20">20 s</option>
+              <option value="30">30 s</option>
+            </select>
+          </label>
+          <label>Režim řazení snímků
+            <select id="tvCfgOrder">
+              <option value="by-cat">Po kategoriích (Družstva → Jednotlivci)</option>
+              <option value="grouped">Nejprve všechna Družstva, pak Jednotlivci</option>
+            </select>
+          </label>
+          <label>Prodleva před rolováním (s)
+            <input id="tvCfgScrollHold" type="number" min="0" max="30" step="0.5" value="1.5" />
+          </label>
+          <label class="inline-check">
+            <input id="tvCfgAuto" type="checkbox" checked />
+            Automaticky přepínat
+          </label>
+          <label class="inline-check">
+            <input id="tvCfgFullscreen" type="checkbox" checked />
+            Celá obrazovka (fullscreen)
+          </label>
+        </div>
+      </div>
+      <div class="tv-modal-foot">
+        <button id="tvModalCancelBtn" type="button">Zrušit</button>
+        <button id="tvStartBtn" type="button" class="primary">Spustit TV režim</button>
+      </div>
+    </div>
+  </div>
+
   <header>
     <div class="title-wrap">
-      <h1 id="pageTitle">SOUTĚŽ STŘELBY MUŽI</h1>
+      <h1 id="pageTitle">SOUTĚŽ STŘELBY</h1>
       <div class="meta">
         <span id="statusBadge" class="pill warn">Příprava</span>
+        <span id="rulesBadge" class="pill">3 × 5 ran</span>
         <span id="updatedLabel">Připojuji…</span>
         <span id="syncBadge" class="pill warn">Čekám na spojení</span>
         <span id="modeBadge" class="pill">Pouze prohlížení</span>
@@ -176,12 +789,16 @@
     <div class="controls">
       <button id="tabTeams" class="active">Družstva</button>
       <button id="tabShooters">Jednotlivci</button>
-      <button id="tabRoster" class="hidden">Soupiska (PC)</button>
-      <button id="tabPlay" class="hidden">Živé klikání (PC)</button>
+      <button id="tabRoster" class="hidden">Pravidla & Soupiska</button>
+      <button id="tabPlay" class="hidden">Živé klikání</button>
       <button id="tabGrid" class="hidden">Mřížka</button>
+      <select id="viewerCatFilter" title="Filtr kategorie">
+        <option value="__ALL__">Všechny kategorie</option>
+      </select>
       <input id="searchInput" type="search" placeholder="Hledat…" />
       <button id="tvBtn">TV režim</button>
       <button id="adminLoginBtn">Řídicí PC</button>
+      <div id="liveClock" class="live-clock" title="Aktuální čas">--:--:--</div>
     </div>
   </header>
 
@@ -198,104 +815,149 @@
 
     <div id="adminToolbar" class="toolbar hidden">
       <div class="controls">
-        <button id="startMatchBtn" class="primary">Zahájit soutěž</button>
-        <button id="finishMatchBtn" class="warn">Ukončit soutěž</button>
+        <button id="startMatchBtn" class="primary">Zahájit turnaj</button>
+        <button id="finishMatchBtn" class="warn">Ukončit turnaj</button>
         <button id="prepMatchBtn">Zpět do přípravy</button>
         <button id="undoShotBtn">Zpět poslední ránu</button>
         <button id="seedJsonBtn">Načíst ./data/soutez.json</button>
+        <button id="uploadTableBtn">Nahrát tabulky / JSON</button>
+        <button id="addMoreTablesBtn" type="button">+ Přidat další tabulku</button>
+        <input id="uploadTableInput" type="file" accept=".json,.csv,.tsv,.txt" multiple class="hidden" />
+        <input id="addMoreTablesInput" type="file" accept=".json,.csv,.tsv,.txt" multiple class="hidden" />
         <button id="exportJsonBtn">Export JSON</button>
         <button id="logoutBtn">Odhlásit</button>
       </div>
-      <div class="meta">Řídicí PC zapisuje změny v reálném čase do databáze.</div>
+      <div class="controls" style="width:100%; justify-content:space-between; border-top:1px solid var(--line); padding-top:8px;">
+        <div id="loadedTablesBar" class="meta">Nahrané tabulky: <span>zatím žádné (nebo z Firebase)</span></div>
+        <div class="meta" id="rulesLockNote">Pravidla lze upravovat hlavně před zahájením turnaje.</div>
+      </div>
     </div>
 
-    <!-- PROHLÍŽENÍ: DRUŽSTVA -->
-    <section id="viewTeams" class="card">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Start</th><th>Družstvo</th>
-              <th class="num">1. kolo</th><th class="num">2. kolo</th><th class="num">3. kolo</th><th class="num">Celkem</th>
-            </tr>
-          </thead>
-          <tbody id="teamsBody"></tbody>
-        </table>
-      </div>
-    </section>
 
-    <!-- PROHLÍŽENÍ: JEDNOTLIVCI -->
-    <section id="viewShooters" class="card hidden">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Jméno</th><th>Družstvo</th>
-              <th class="num">1. kolo</th><th class="num">2. kolo</th><th class="num">3. kolo</th><th class="num">Celkem</th>
-            </tr>
-          </thead>
-          <tbody id="shootersBody"></tbody>
-        </table>
+    <div id="tvBar" class="tv-bar hidden">
+      <div class="controls">
+        <strong>TV promítání:</strong>
+        <button id="tvAutoBtn" class="primary">Auto-přepínání: ZAP</button>
+        <label class="meta" style="color:var(--text);">
+          Interval (s):
+          <select id="tvIntervalSelect">
+            <option value="5">5 s</option>
+            <option value="8">8 s</option>
+            <option value="12" selected>12 s</option>
+            <option value="20">20 s</option>
+            <option value="30">30 s</option>
+          </select>
+        </label>
+        <span id="tvCountdown" class="pill warn">-- s</span>
       </div>
-    </section>
+      <div class="controls">
+        <button id="tvPrevBoardBtn">← Předchozí tabule</button>
+        <button id="tvNextBoardBtn">Další tabule →</button>
+      </div>
+    </div>
 
-    <!-- PC: SOUPISKA (TÝMY A HRÁČI) -->
+    <div id="pagerBar" class="pager-bar">
+      <div class="controls">
+        <button id="prevPageBtn">← Předchozí</button>
+        <span id="pageIndicator" class="meta">Stránka 1 / 1</span>
+        <button id="nextPageBtn">Další →</button>
+      </div>
+      <div id="pagerDots" class="pager-dots"></div>
+      <div class="controls">
+        <label class="meta" style="color:var(--text);">
+          Zobrazení:
+          <select id="viewModeSelect">
+            <option value="paged">Listování (1 tabule)</option>
+            <option value="all">Všechny pod sebou</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- SAMOSTATNÉ TABULKY PRO KAŽDOU KATEGORII -->
+    <section id="viewTeams"></section>
+    <section id="viewShooters" class="hidden"></section>
+
+    <!-- PC: PRAVIDLA & SOUPISKA -->
     <section id="viewRoster" class="card hidden">
       <div class="card-pad">
-        <div class="controls" style="margin-bottom:12px;">
-          <input id="contestTitleInput" type="text" placeholder="Název soutěže" style="min-width:260px;" />
-          <button id="saveTitleBtn">Uložit název</button>
-          <button id="addTeamBtn" class="primary">+ Přidat tým</button>
+        <div class="rules-grid">
+          <label>Název turnaje
+            <input id="ruleTitle" type="text" />
+          </label>
+          <label>Počet kol
+            <input id="ruleRounds" type="number" min="1" max="10" />
+          </label>
+          <label>Počet ran na kolo
+            <input id="ruleShots" type="number" min="1" max="20" />
+          </label>
+          <label>Max. bodů za ránu
+            <input id="ruleMaxScore" type="number" min="1" max="100" />
+          </label>
+          <label class="inline-check">
+            <input id="ruleCountTens" type="checkbox" checked />
+            Počítat 10tky (při shodě rozhodují 10tky)
+          </label>
+          <label style="justify-content:flex-end;">
+            <button id="applyRulesBtn" class="primary">Uložit pravidla</button>
+          </label>
         </div>
+
+        <div class="controls" style="margin-bottom:10px;">
+          <input id="newCatName" type="text" placeholder="Nová kategorie (např. Junioři)" />
+          <input id="newCatColor" type="color" value="#22c55e" title="Barva kategorie" />
+          <button id="addCatBtn">+ Přidat kategorii</button>
+          <button id="addTeamBtn" class="primary">+ Přidat družstvo</button>
+        </div>
+        <div id="catPills" class="cat-pills"></div>
         <div id="rosterList"></div>
       </div>
     </section>
 
-    <!-- PC: ŽIVÉ KLIKÁNÍ BODŮ -->
+    <!-- PC: ŽIVÉ KLIKÁNÍ — VŠICHNI 3 HRÁČI NA STRÁNCE -->
     <section id="viewPlay" class="card hidden">
-      <div class="card-pad clicker-grid">
-        <div>
-          <label class="meta">Výběr družstva</label>
-          <select id="playTeamSelect" style="width:100%; margin:4px 0 10px;"></select>
-
-          <label class="meta">Výběr hráče (střelce)</label>
-          <select id="playShooterSelect" style="width:100%; margin:4px 0 10px;"></select>
-
-          <label class="meta">Kolo (1–3)</label>
-          <div class="controls" style="margin-top:4px;">
-            <button class="round-btn active" data-round="0">1. kolo</button>
-            <button class="round-btn" data-round="1">2. kolo</button>
-            <button class="round-btn" data-round="2">3. kolo</button>
+      <div class="card-pad">
+        <div id="playTopBar" class="play-top-bar">
+          <div class="controls">
+            <select id="playCatFilter" title="Filtr kategorií"></select>
+            <select id="playTeamSelect" title="Družstvo dle startovní listiny"></select>
+            <button id="prevTeamBtn">← Předchozí družstvo</button>
+            <button id="nextTeamBtn" class="primary">Další družstvo →</button>
+            <button id="playUndoBtn" type="button" class="warn" title="Krok zpět (vrátí poslední ránu i pozici)">↶ Krok zpět</button>
+            <span id="playUndoInfo" class="pill">Zpět: 0</span>
           </div>
+          <div id="playRoundsBar" class="controls"></div>
         </div>
 
-        <div>
-          <div class="meta">Rány vybraného kola (kliknutím vybereš konkrétní ránu):</div>
-          <div id="playSlots" class="slots"></div>
-          <div class="meta" style="margin-top:10px;">Naklikej bod (0–10) – automaticky se posune na další ránu:</div>
+        <!-- Výrazný banner aktuálně zapisovaného družstva -->
+        <div id="teamHero" class="team-hero"></div>
+
+        <!-- Karty všech hráčů v týmu vedle sebe -->
+        <div id="playersBoard" class="players-board"></div>
+
+        <!-- Společná klávesnice pro vybraného hráče a slot -->
+        <div class="keypad-wrap">
+          <div class="meta" style="justify-content:space-between;">
+            <span id="keypadTargetLabel">Vyber políčko rány a zadej bod:</span>
+            <label style="display:flex; gap:6px; align-items:center; color:var(--text);">
+              <input id="autoNextTeamChk" type="checkbox" checked />
+              Po odstřílení všech družstev v kole automaticky přepnout na další kolo (od 1. družstva)
+            </label>
+          </div>
           <div id="keypad" class="keypad"></div>
-          <div class="controls" style="margin-top:12px;">
-            <button id="prevShooterBtn">Předchozí hráč</button>
-            <button id="nextShooterBtn" class="primary">Další hráč</button>
-          </div>
         </div>
+
+        <!-- Přehled předchozího, aktuálního a nadcházejícího družstva dole -->
+        <div id="neighborStrip" class="neighbor-strip"></div>
       </div>
     </section>
 
-    <!-- PC: EXCEL MŘÍŽKA -->
+    <!-- PC: MŘÍŽKA -->
     <section id="viewGrid" class="card hidden">
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Start</th><th>Družstvo</th><th>Jméno střelce</th>
-              <th class="round-hdr-1">R1-1</th><th class="round-hdr-1">R1-2</th><th class="round-hdr-1">R1-3</th><th class="round-hdr-1">R1-4</th><th class="round-hdr-1">R1-5</th><th class="num round-hdr-1">Σ1</th>
-              <th class="round-hdr-2">R2-1</th><th class="round-hdr-2">R2-2</th><th class="round-hdr-2">R2-3</th><th class="round-hdr-2">R2-4</th><th class="round-hdr-2">R2-5</th><th class="num round-hdr-2">Σ2</th>
-              <th class="round-hdr-3">R3-1</th><th class="round-hdr-3">R3-2</th><th class="round-hdr-3">R3-3</th><th class="round-hdr-3">R3-4</th><th class="round-hdr-3">R3-5</th><th class="num round-hdr-3">Σ3</th>
-              <th class="num">Celkem</th><th>Poř.</th>
-            </tr>
-          </thead>
-          <tbody id="excelBody"></tbody>
+          <thead id="gridHead"></thead>
+          <tbody id="gridBody"></tbody>
         </table>
       </div>
     </section>
@@ -311,30 +973,118 @@
       databaseURL: 'https://DOPLN_PROJECT-default-rtdb.europe-west1.firebasedatabase.app',
       projectId: 'DOPLN_PROJECT'
     };
-    const DB_PATH = 'souteze/muzi';
+    const DB_PATH = 'souteze/turnaj';
     const ADMIN_NICK = 'rozhodci';
     const ADMIN_PASS = '2026strelba';
     const SESSION_KEY = 'strelby_admin_session_v1';
+
+    const DEFAULT_CATS = [
+      { id: 'muzi', name: 'Muži', color: '#38bdf8' },
+      { id: 'zeny', name: 'Ženy', color: '#f472b6' }
+    ];
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const soutezRef = ref(db, DB_PATH);
 
-    let state = { title: 'SOUTĚŽ STŘELBY MUŽI', status: 'prep', updatedAt: '', teams: [] };
+    let state = {
+      title: 'SOUTĚŽ STŘELBY',
+      status: 'prep',
+      updatedAt: '',
+      rules: { roundsCount: 3, shotsPerRound: 5, maxShotScore: 10, countTens: true },
+      categories: structuredClone(DEFAULT_CATS),
+      teams: []
+    };
+
     let shotHistory = [];
     let isAdmin = false;
     let isSaving = false;
     let saveTimer = null;
     let activeTab = 'teams';
-    let playTeamIdx = 0;
+    let playCatId = '__ALL__';
+    let playTeamId = null;
     let playShooterIdx = 0;
     let playRound = 0;
     let playSlot = 0;
+    let viewerPage = 0;
+    let tvSlideIdx = 0;
+    let tvAutoEnabled = true;
+    let tvSecLeft = 12;
+    let tvConfig = {
+      teams: true,
+      shooters: true,
+      cats: null, // null = all categories
+      interval: 12,
+      slideTimes: {}, // key: `${catId}:${type}` -> seconds
+      order: 'by-cat',
+      scrollHoldSec: 1.5,
+      auto: true,
+      fullscreen: true
+    };
 
-    const sum = (arr) => (arr || []).reduce((a, b) => a + Number(b || 0), 0);
-    const emptyRounds = () => [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
-    const escapeAttr = (s) => String(s || '').replace(/"/g, '&quot;');
-    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function getTvSlideDurationSec(slide) {
+      const fallback = Number(tvConfig.interval) || 12;
+      if (!slide || !slide.key) return fallback;
+      const custom = Number(tvConfig.slideTimes?.[slide.key]);
+      return Number.isFinite(custom) && custom >= 2 ? Math.min(300, custom) : fallback;
+    }
+
+    const isFilled = (val) => val !== null && val !== undefined && val !== '';
+    const numVal = (val) => (isFilled(val) ? Number(val) : 0);
+    const sum = (arr) => (arr || []).reduce((a, b) => a + numVal(b), 0);
+    const countTensInRounds = (rounds) => (rounds || []).reduce((acc, row) => acc + (row || []).filter((v) => isFilled(v) && Number(v) === 10).length, 0);
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const escAttr = (s) => String(s || '').replace(/"/g, '&quot;');
+
+    function getRules() {
+      return {
+        roundsCount: Math.max(1, Math.min(10, Number(state.rules?.roundsCount) || 3)),
+        shotsPerRound: Math.max(1, Math.min(20, Number(state.rules?.shotsPerRound) || 5)),
+        maxShotScore: Math.max(1, Math.min(100, Number(state.rules?.maxShotScore) || 10)),
+        countTens: state.rules?.countTens !== false
+      };
+    }
+
+    function getCategories() {
+      return Array.isArray(state.categories) && state.categories.length ? state.categories : DEFAULT_CATS;
+    }
+
+    function getCatMeta(catId) {
+      return getCategories().find((c) => c.id === catId) || { id: catId || 'default', name: catId || 'Bez kategorie', color: '#38bdf8' };
+    }
+
+    function normalizeRounds(rounds, rCount, sCount) {
+      return Array.from({ length: rCount }, (_, r) =>
+        Array.from({ length: sCount }, (_, k) => {
+          const v = rounds?.[r]?.[k];
+          return isFilled(v) ? Number(v) : null;
+        })
+      );
+    }
+
+    function normalizeState() {
+      const r = getRules();
+      state.rules = r;
+      state.categories = getCategories();
+      state.teams = (state.teams || []).map((t, i) => ({
+        ...t,
+        id: t.id ?? (i + 1),
+        startNo: Number(t.startNo ?? (i + 1)),
+        categoryId: t.categoryId || state.categories[0].id,
+        shooters: (t.shooters || []).map((s) => ({
+          ...s,
+          rounds: normalizeRounds(s.rounds, r.roundsCount, r.shotsPerRound)
+        }))
+      }));
+    }
+
+    function shotColorClass(val) {
+      if (!isFilled(val)) return '';
+      const n = Number(val);
+      if (n === 10) return 'filled is-ten';
+      if (n === 0) return 'filled is-zero';
+      return 'filled';
+    }
 
     function setSyncBadge(text, cls) {
       const el = document.getElementById('syncBadge');
@@ -360,206 +1110,579 @@
       }, 250);
     }
 
-    function computeStandings(data) {
-      const teams = (data.teams || []).map((t, i) => {
-        const shooters = (t.shooters || []).map((s) => {
-          const rounds = [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((k) => Number(s.rounds?.[r]?.[k] ?? 0)));
-          const r1 = sum(rounds[0]), r2 = sum(rounds[1]), r3 = sum(rounds[2]);
-          return { ...s, rounds, r1, r2, r3, total: r1 + r2 + r3 };
-        });
-        const r1 = sum(shooters.map((s) => s.r1));
-        const r2 = sum(shooters.map((s) => s.r2));
-        const r3 = sum(shooters.map((s) => s.r3));
-        return { ...t, startNo: t.startNo ?? (i + 1), shooters, r1, r2, r3, total: r1 + r2 + r3 };
-      });
-      const sortedTeams = [...teams].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'cs'));
-      let prev = null, rank = 0;
-      sortedTeams.forEach((t, i) => { if (t.total !== prev) { rank = i + 1; prev = t.total; } t.rank = rank; });
-
-      const shooters = [];
-      teams.forEach((t) => t.shooters.forEach((s) => shooters.push({ ...s, teamName: t.name })));
-      shooters.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'cs'));
-      prev = null; rank = 0;
-      shooters.forEach((s, i) => { if (s.total !== prev) { rank = i + 1; prev = s.total; } s.rank = rank; });
-
-      return { teams, sortedTeams, shooters };
+    function compareByRules(a, b, countTens) {
+      if (b.total !== a.total) return b.total - a.total;
+      if (countTens && b.tens !== a.tens) return b.tens - a.tens;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'cs');
     }
 
-    function renderStatusBadge() {
-      const st = state.status || 'prep';
-      const el = document.getElementById('statusBadge');
-      if (st === 'live') { el.textContent = 'Probíhá soutěž'; el.className = 'pill ok'; }
-      else if (st === 'done') { el.textContent = 'Ukončeno'; el.className = 'pill'; }
-      else { el.textContent = 'Příprava'; el.className = 'pill warn'; }
+    function assignRanks(items, countTens) {
+      let prevTotal = null;
+      let prevTens = null;
+      let rank = 0;
+      items.forEach((item, i) => {
+        const same = item.total === prevTotal && (!countTens || item.tens === prevTens);
+        if (!same) {
+          rank = i + 1;
+          prevTotal = item.total;
+          prevTens = item.tens;
+        }
+        item.rank = rank;
+      });
+    }
+
+    function computeByCategory() {
+      const r = getRules();
+      const cats = getCategories();
+      const filterCat = document.getElementById('viewerCatFilter').value;
+      const visibleCats = filterCat === '__ALL__' ? cats : cats.filter((c) => c.id === filterCat);
+
+      return visibleCats.map((cat) => {
+        const catTeams = (state.teams || [])
+          .filter((t) => (t.categoryId || cats[0].id) === cat.id)
+          .map((t) => {
+            const shooters = (t.shooters || []).map((s) => {
+              const rounds = normalizeRounds(s.rounds, r.roundsCount, r.shotsPerRound);
+              const rSums = rounds.map(sum);
+              const tens = countTensInRounds(rounds);
+              return { ...s, rounds, rSums, total: sum(rSums), tens };
+            });
+            const rSums = Array.from({ length: r.roundsCount }, (_, idx) => sum(shooters.map((s) => s.rSums[idx])));
+            const tens = sum(shooters.map((s) => s.tens));
+            return { ...t, shooters, rSums, total: sum(rSums), tens };
+          });
+
+        const sortedTeams = [...catTeams].sort((a, b) => compareByRules(a, b, r.countTens) || a.startNo - b.startNo);
+        assignRanks(sortedTeams, r.countTens);
+
+        const shooters = [];
+        catTeams.forEach((t) => t.shooters.forEach((s) => shooters.push({ ...s, teamName: t.name, startNo: t.startNo })));
+        shooters.sort((a, b) => compareByRules(a, b, r.countTens));
+        assignRanks(shooters, r.countTens);
+
+        return { cat, sortedTeams, shooters };
+      });
+    }
+
+    function getStartOrderedTeams(catId) {
+      const cats = getCategories();
+      const list = (state.teams || []).filter((t) => catId === '__ALL__' || (t.categoryId || cats[0].id) === catId);
+      return [...list].sort((a, b) => Number(a.startNo) - Number(b.startNo) || String(a.name).localeCompare(String(b.name), 'cs'));
+    }
+
+    function renderFilterSelects() {
+      const cats = getCategories();
+      const vSel = document.getElementById('viewerCatFilter');
+      const prevV = vSel.value;
+      vSel.innerHTML = `<option value="__ALL__">Všechny kategorie</option>` + cats.map((c) => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('');
+      if ([...vSel.options].some((o) => o.value === prevV)) vSel.value = prevV;
+
+      const pSel = document.getElementById('playCatFilter');
+      pSel.innerHTML = `<option value="__ALL__">Všechny kategorie (dle startovky)</option>` + cats.map((c) => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('');
+      if ([...pSel.options].some((o) => o.value === playCatId)) pSel.value = playCatId;
     }
 
     function render() {
-      renderStatusBadge();
+      normalizeState();
+      renderFilterSelects();
+      const r = getRules();
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const { teams, sortedTeams, shooters } = computeStandings(state);
 
-      document.getElementById('pageTitle').textContent = state.title || 'SOUTĚŽ STŘELBY MUŽI';
+      document.getElementById('pageTitle').textContent = state.title || 'SOUTĚŽ STŘELBY';
+      document.getElementById('rulesBadge').textContent = `${r.roundsCount} × ${r.shotsPerRound} ran${r.countTens ? ' · 10tky' : ''}`;
       document.getElementById('updatedLabel').textContent = state.updatedAt
         ? `Aktualizováno: ${new Date(state.updatedAt).toLocaleTimeString('cs-CZ')}`
         : 'Čekám na data';
 
-      document.getElementById('teamsBody').innerHTML = sortedTeams
-        .filter((t) => !q || t.name.toLowerCase().includes(q) || t.shooters.some((s) => s.name.toLowerCase().includes(q)))
-        .map((t) => `
-          <tr>
-            <td>${t.rank}.</td><td>${t.startNo}</td><td><strong>${escapeHtml(t.name)}</strong></td>
-            <td class="num">${t.r1}</td><td class="num">${t.r2}</td><td class="num">${t.r3}</td><td class="num"><strong>${t.total}</strong></td>
-          </tr>
-        `).join('');
+      const stEl = document.getElementById('statusBadge');
+      if (state.status === 'live') { stEl.textContent = 'Probíhá turnaj'; stEl.className = 'pill ok'; }
+      else if (state.status === 'done') { stEl.textContent = 'Ukončeno'; stEl.className = 'pill'; }
+      else { stEl.textContent = 'Příprava'; stEl.className = 'pill warn'; }
 
-      document.getElementById('shootersBody').innerHTML = shooters
-        .filter((s) => !q || s.name.toLowerCase().includes(q) || s.teamName.toLowerCase().includes(q))
-        .map((s) => `
-          <tr>
-            <td>${s.rank}.</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.teamName)}</td>
-            <td class="num">${s.r1}</td><td class="num">${s.r2}</td><td class="num">${s.r3}</td><td class="num"><strong>${s.total}</strong></td>
-          </tr>
-        `).join('');
+      const groups = computeByCategory();
+      const roundHeaders = Array.from({ length: r.roundsCount }, (_, i) => `<th class="num">${i + 1}. kolo</th>`).join('');
+      const tensHeader = r.countTens ? `<th class="num">Počet 10</th>` : '';
+
+      const teamCards = groups.map(({ cat, sortedTeams }) => {
+        const rows = sortedTeams
+          .filter((t) => !q || t.name.toLowerCase().includes(q) || t.shooters.some((s) => s.name.toLowerCase().includes(q)))
+          .map((t, idx) => `
+            <tr class="${(t.rank >= 6 || idx >= 5) ? 'tv-row-compact' : ''}">
+              <td class="${t.rank <= 3 ? 'rank-' + t.rank : ''}">${t.rank}.</td>
+              <td>${t.startNo}</td>
+              <td><strong>${esc(t.name)}</strong></td>
+              ${t.rSums.map((v) => `<td class="num">${v}</td>`).join('')}
+              ${r.countTens ? `<td class="num ten-badge">${t.tens}</td>` : ''}
+              <td class="num"><strong>${t.total}</strong></td>
+            </tr>
+          `).join('');
+        return `
+          <div class="card" style="--cat-color:${cat.color}">
+            <div class="cat-header">
+              <h2><span class="cat-badge">${esc(cat.name)}</span> Družstva</h2>
+              <span class="meta">${sortedTeams.length} týmů</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Start</th><th>Družstvo</th>${roundHeaders}${tensHeader}<th class="num">Celkem</th></tr></thead>
+                <tbody>${rows || `<tr><td colspan="${4 + r.roundsCount + (r.countTens ? 1 : 0)}" class="meta">Žádná družstva</td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      });
+
+      const shooterCards = groups.map(({ cat, shooters }) => {
+        const rows = shooters
+          .filter((s) => !q || s.name.toLowerCase().includes(q) || s.teamName.toLowerCase().includes(q))
+          .map((s, idx) => `
+            <tr class="${(s.rank >= 6 || idx >= 5) ? 'tv-row-compact' : ''}">
+              <td class="${s.rank <= 3 ? 'rank-' + s.rank : ''}">${s.rank}.</td>
+              <td>${esc(s.name)}</td>
+              <td>${esc(s.teamName)}</td>
+              ${s.rSums.map((v) => `<td class="num">${v}</td>`).join('')}
+              ${r.countTens ? `<td class="num ten-badge">${s.tens}</td>` : ''}
+              <td class="num"><strong>${s.total}</strong></td>
+            </tr>
+          `).join('');
+        return `
+          <div class="card" style="--cat-color:${cat.color}">
+            <div class="cat-header">
+              <h2><span class="cat-badge">${esc(cat.name)}</span> Jednotlivci</h2>
+              <span class="meta">${shooters.length} střelců</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Jméno</th><th>Družstvo</th>${roundHeaders}${tensHeader}<th class="num">Celkem</th></tr></thead>
+                <tbody>${rows || `<tr><td colspan="${4 + r.roundsCount + (r.countTens ? 1 : 0)}" class="meta">Žádní střelci</td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      });
+
+      const isTv = document.body.classList.contains('tv-mode');
+      const isStandingTab = activeTab === 'teams' || activeTab === 'shooters';
+      const tvTeamCards = groups.map(({ cat, sortedTeams }) => {
+        const rows = sortedTeams
+          .filter((t) => !q || t.name.toLowerCase().includes(q) || t.shooters.some((s) => s.name.toLowerCase().includes(q)))
+          .map((t, idx) => `
+            <tr class="${(t.rank >= 6 || idx >= 5) ? 'tv-row-compact' : ''}">
+              <td class="${t.rank <= 3 ? 'rank-' + t.rank : ''}">${t.rank}.</td>
+              <td>${t.startNo}</td>
+              <td><strong>${esc(t.name)}</strong></td>
+              ${t.rSums.map((v) => `<td class="num">${v}</td>`).join('')}
+              ${r.countTens ? `<td class="num ten-badge">${t.tens}</td>` : ''}
+              <td class="num"><strong>${t.total}</strong></td>
+            </tr>
+          `);
+        return makeTvCardHtml(
+          cat,
+          'Družstva',
+          `<tr><th>#</th><th>Start</th><th>Družstvo</th>${roundHeaders}${tensHeader}<th class="num">Celkem</th></tr>`,
+          rows,
+          4 + r.roundsCount + (r.countTens ? 1 : 0),
+          'Žádná družstva'
+        );
+      });
+      const tvShooterCards = groups.map(({ cat, shooters }) => {
+        const rows = shooters
+          .filter((s) => !q || s.name.toLowerCase().includes(q) || s.teamName.toLowerCase().includes(q))
+          .map((s, idx) => `
+            <tr class="${(s.rank >= 6 || idx >= 5) ? 'tv-row-compact' : ''}">
+              <td class="${s.rank <= 3 ? 'rank-' + s.rank : ''}">${s.rank}.</td>
+              <td>${esc(s.name)}</td>
+              <td>${esc(s.teamName)}</td>
+              ${s.rSums.map((v) => `<td class="num">${v}</td>`).join('')}
+              ${r.countTens ? `<td class="num ten-badge">${s.tens}</td>` : ''}
+              <td class="num"><strong>${s.total}</strong></td>
+            </tr>
+          `);
+        return makeTvCardHtml(
+          cat,
+          'Jednotlivci',
+          `<tr><th>#</th><th>Jméno</th><th>Družstvo</th>${roundHeaders}${tensHeader}<th class="num">Celkem</th></tr>`,
+          rows,
+          4 + r.roundsCount + (r.countTens ? 1 : 0),
+          'Žádní střelci'
+        );
+      });
+      const tvSlides = buildTvSlides(groups, tvTeamCards, tvShooterCards);
+
+      if (isTv && tvSlides.length > 0) {
+        tvSlideIdx = ((tvSlideIdx % tvSlides.length) + tvSlides.length) % tvSlides.length;
+        const slide = tvSlides[tvSlideIdx];
+        document.getElementById('viewTeams').classList.toggle('hidden', slide.type !== 'teams');
+        document.getElementById('viewShooters').classList.toggle('hidden', slide.type !== 'shooters');
+        if (slide.type === 'teams') {
+          document.getElementById('viewTeams').innerHTML = slide.html;
+          document.getElementById('viewShooters').innerHTML = '';
+        } else {
+          document.getElementById('viewShooters').innerHTML = slide.html;
+          document.getElementById('viewTeams').innerHTML = '';
+        }
+        document.getElementById('pagerBar').classList.add('hidden');
+        document.getElementById('tvBar').classList.add('hidden');
+        renderTvRefBar();
+      } else {
+        const activeCards = activeTab === 'teams' ? teamCards : shooterCards;
+        const viewMode = document.getElementById('viewModeSelect').value;
+        const usePaging = isStandingTab && viewMode === 'paged' && activeCards.length > 0;
+
+        if (usePaging) {
+          viewerPage = Math.max(0, Math.min(viewerPage, activeCards.length - 1));
+          const shown = activeCards[viewerPage];
+          if (activeTab === 'teams') {
+            document.getElementById('viewTeams').innerHTML = shown;
+            document.getElementById('viewShooters').innerHTML = '';
+          } else {
+            document.getElementById('viewShooters').innerHTML = shown;
+            document.getElementById('viewTeams').innerHTML = '';
+          }
+          document.getElementById('pageIndicator').textContent = `Tabule ${viewerPage + 1} / ${activeCards.length} · ${groups[viewerPage]?.cat?.name || ''}`;
+          document.getElementById('pagerDots').innerHTML = activeCards.map((_c, idx) =>
+            `<button type="button" class="${idx === viewerPage ? 'active' : ''}" data-page-dot="${idx}">${groups[idx]?.cat?.name || (idx + 1)}</button>`
+          ).join('');
+          document.querySelectorAll('[data-page-dot]').forEach((b) => b.addEventListener('click', () => { viewerPage = Number(b.dataset.pageDot); tvSecLeft = Number(document.getElementById('tvIntervalSelect').value); render(); }));
+        } else {
+          document.getElementById('viewTeams').innerHTML = teamCards.join('');
+          document.getElementById('viewShooters').innerHTML = shooterCards.join('');
+          document.getElementById('pageIndicator').textContent = `Všechny tabule (${activeCards.length})`;
+          document.getElementById('pagerDots').innerHTML = '';
+        }
+        document.getElementById('pagerBar').classList.toggle('hidden', !isStandingTab || activeCards.length <= 1);
+        document.getElementById('tvBar').classList.add('hidden');
+      }
 
       if (!isAdmin) return;
       if (activeTab === 'roster') renderRoster();
       if (activeTab === 'play') renderClicker();
-      if (activeTab === 'grid') renderGrid(teams);
+      if (activeTab === 'grid') renderGrid();
     }
 
     function renderRoster() {
-      document.getElementById('contestTitleInput').value = state.title || '';
-      const wrap = document.getElementById('rosterList');
-      wrap.innerHTML = (state.teams || []).map((t, tIdx) => `
-        <div class="team-roster">
-          <div class="roster-head">
-            <div class="controls">
-              <input class="cell-input" style="width:65px" type="number" value="${t.startNo ?? tIdx + 1}" data-roster="start" data-t="${tIdx}" />
-              <input class="cell-input" style="min-width:220px" value="${escapeAttr(t.name)}" data-roster="team" data-t="${tIdx}" />
-            </div>
-            <div class="controls">
-              <button data-add-player="${tIdx}">+ Hráč</button>
-              <button class="danger" data-del-team="${tIdx}">Smazat tým</button>
-            </div>
-          </div>
-          ${(t.shooters || []).map((s, sIdx) => `
-            <div class="player-row">
-              <input class="cell-input" style="min-width:230px" value="${escapeAttr(s.name)}" data-roster="player" data-t="${tIdx}" data-s="${sIdx}" />
-              <button class="danger" data-del-player="${tIdx}:${sIdx}">Odebrat</button>
-            </div>
-          `).join('')}
-        </div>
-      `).join('');
+      const r = getRules();
+      const cats = getCategories();
+      const locked = state.status === 'live';
 
-      wrap.querySelectorAll('[data-roster]').forEach((inp) => {
+      document.getElementById('ruleTitle').value = state.title || '';
+      document.getElementById('ruleRounds').value = r.roundsCount;
+      document.getElementById('ruleShots').value = r.shotsPerRound;
+      document.getElementById('ruleMaxScore').value = r.maxShotScore;
+      document.getElementById('ruleCountTens').checked = r.countTens;
+      ['ruleRounds', 'ruleShots', 'ruleMaxScore', 'ruleCountTens'].forEach((id) => { document.getElementById(id).disabled = locked; });
+      document.getElementById('rulesLockNote').textContent = locked
+        ? 'Turnaj běží – pravidla jsou uzamčena (pro změnu přepni do Přípravy).'
+        : 'Nastav pravidla, počítání 10tek a kategorie před zahájením turnaje.';
+
+      document.getElementById('catPills').innerHTML = cats.map((c) =>
+        `<span class="cat-chip"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</span>`
+      ).join('');
+
+      const list = document.getElementById('rosterList');
+      list.innerHTML = (state.teams || []).map((t, tIdx) => {
+        const cat = getCatMeta(t.categoryId);
+        const catOpts = cats.map((c) => `<option value="${escAttr(c.id)}" ${c.id === t.categoryId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+        return `
+          <div class="team-roster" style="--cat-color:${cat.color}">
+            <div class="roster-head">
+              <div class="controls">
+                <input class="cell-input" style="width:72px" type="number" value="${t.startNo}" data-r="start" data-t="${tIdx}" title="Startovní číslo" />
+                <select class="cell-input" data-r="cat" data-t="${tIdx}">${catOpts}</select>
+                <input class="cell-input" style="min-width:210px" value="${escAttr(t.name)}" data-r="team" data-t="${tIdx}" />
+              </div>
+              <div class="controls">
+                <button data-add-player="${tIdx}">+ Střelec</button>
+                <button class="danger" data-del-team="${tIdx}">Smazat tým</button>
+              </div>
+            </div>
+            ${(t.shooters || []).map((s, sIdx) => `
+              <div class="player-row">
+                <input class="cell-input" style="min-width:230px" value="${escAttr(s.name)}" data-r="player" data-t="${tIdx}" data-s="${sIdx}" />
+                <button class="danger" data-del-player="${tIdx}:${sIdx}">Odebrat</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-r]').forEach((inp) => {
         inp.addEventListener('change', () => {
           const tIdx = Number(inp.dataset.t);
-          if (inp.dataset.roster === 'start') state.teams[tIdx].startNo = Number(inp.value) || 0;
-          if (inp.dataset.roster === 'team') state.teams[tIdx].name = inp.value;
-          if (inp.dataset.roster === 'player') state.teams[tIdx].shooters[Number(inp.dataset.s)].name = inp.value;
-          render();
-          scheduleLiveSave();
+          if (inp.dataset.r === 'start') state.teams[tIdx].startNo = Number(inp.value) || 0;
+          if (inp.dataset.r === 'cat') state.teams[tIdx].categoryId = inp.value;
+          if (inp.dataset.r === 'team') state.teams[tIdx].name = inp.value;
+          if (inp.dataset.r === 'player') state.teams[tIdx].shooters[Number(inp.dataset.s)].name = inp.value;
+          render(); scheduleLiveSave();
         });
       });
-      wrap.querySelectorAll('[data-add-player]').forEach((btn) => {
+      list.querySelectorAll('[data-add-player]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const t = state.teams[Number(btn.dataset.addPlayer)];
-          t.shooters = t.shooters || [];
-          t.shooters.push({ name: `Střelec ${t.shooters.length + 1}`, rounds: emptyRounds() });
-          render();
-          scheduleLiveSave();
+          t.shooters.push({ name: `Střelec ${t.shooters.length + 1}`, rounds: normalizeRounds([], r.roundsCount, r.shotsPerRound) });
+          render(); scheduleLiveSave();
         });
       });
-      wrap.querySelectorAll('[data-del-player]').forEach((btn) => {
+      list.querySelectorAll('[data-del-player]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const [tIdx, sIdx] = btn.dataset.delPlayer.split(':').map(Number);
           state.teams[tIdx].shooters.splice(sIdx, 1);
-          render();
-          scheduleLiveSave();
+          render(); scheduleLiveSave();
         });
       });
-      wrap.querySelectorAll('[data-del-team]').forEach((btn) => {
+      list.querySelectorAll('[data-del-team]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.teams.splice(Number(btn.dataset.delTeam), 1);
-          render();
-          scheduleLiveSave();
+          render(); scheduleLiveSave();
         });
       });
     }
 
     function renderClicker() {
-      const teamSel = document.getElementById('playTeamSelect');
-      const shooterSel = document.getElementById('playShooterSelect');
-      if (!state.teams.length) {
-        teamSel.innerHTML = ''; shooterSel.innerHTML = '';
-        document.getElementById('playSlots').innerHTML = '';
+      const r = getRules();
+      const ordered = getStartOrderedTeams(playCatId);
+      const tSel = document.getElementById('playTeamSelect');
+      const board = document.getElementById('playersBoard');
+
+      if (!ordered.length) {
+        tSel.innerHTML = '';
+        board.innerHTML = '<div class="meta">Žádné družstvo v této kategorii</div>';
         return;
       }
-      playTeamIdx = Math.min(playTeamIdx, state.teams.length - 1);
-      teamSel.innerHTML = state.teams.map((t, i) => `<option value="${i}" ${i === playTeamIdx ? 'selected' : ''}>${t.startNo ?? i + 1}. ${escapeHtml(t.name)}</option>`).join('');
 
-      const team = state.teams[playTeamIdx];
-      const shooters = team.shooters || [];
-      playShooterIdx = Math.min(playShooterIdx, Math.max(0, shooters.length - 1));
-      shooterSel.innerHTML = shooters.map((s, i) => `<option value="${i}" ${i === playShooterIdx ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      if (!ordered.some((t) => t.id === playTeamId)) playTeamId = ordered[0].id;
+      const tPos = ordered.findIndex((t) => t.id === playTeamId);
+      const team = ordered[tPos];
+      const cat = getCatMeta(team.categoryId);
 
-      const shooter = shooters[playShooterIdx];
-      const rounds = shooter?.rounds || emptyRounds();
-      const slots = rounds[playRound] || [0,0,0,0,0];
+      tSel.innerHTML = ordered.map((t) => {
+        const c = getCatMeta(t.categoryId);
+        return `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>#${t.startNo} · ${esc(c.name)} — ${esc(t.name)}</option>`;
+      }).join('');
 
-      document.getElementById('playSlots').innerHTML = slots.map((val, i) =>
-        `<div class="slot ${i === playSlot ? 'active' : ''}" data-slot="${i}">${val}</div>`
+      playRound = Math.min(playRound, r.roundsCount - 1);
+      document.getElementById('playRoundsBar').innerHTML = Array.from({ length: r.roundsCount }, (_, i) =>
+        `<button class="round-btn ${i === playRound ? 'active' : ''}" data-round="${i}">${i + 1}. kolo</button>`
       ).join('');
-      document.querySelectorAll('#playSlots .slot').forEach((el) => {
-        el.addEventListener('click', () => { playSlot = Number(el.dataset.slot); renderClicker(); });
+      document.querySelectorAll('#playRoundsBar .round-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { playRound = Number(btn.dataset.round); playSlot = 0; renderClicker(); });
       });
 
-      const keypad = document.getElementById('keypad');
-      if (!keypad.childElementCount) {
-        keypad.innerHTML = Array.from({ length: 11 }, (_, n) => `<button class="key-btn" data-score="${n}">${n}</button>`).join('');
-        keypad.querySelectorAll('[data-score]').forEach((btn) => {
-          btn.addEventListener('click', () => recordShot(Number(btn.dataset.score)));
+      document.getElementById('playTopBar').style.setProperty('--cat-color', cat.color);
+      const teamTotal = (team.shooters || []).reduce((acc, s) => acc + sum(normalizeRounds(s.rounds, r.roundsCount, r.shotsPerRound).map(sum)), 0);
+      const teamTens = (team.shooters || []).reduce((acc, s) => acc + countTensInRounds(normalizeRounds(s.rounds, r.roundsCount, r.shotsPerRound)), 0);
+      const heroEl = document.getElementById('teamHero');
+      heroEl.style.setProperty('--cat-color', cat.color);
+      heroEl.innerHTML = `
+        <div>
+          <div class="team-hero-label">Právě zapisuješ družstvo · ${playRound + 1}. kolo</div>
+          <div class="team-hero-title">
+            <span class="cat-badge" style="--cat-color:${cat.color}">${esc(cat.name)}</span>
+            <span>Start #${team.startNo} — ${esc(team.name)}</span>
+          </div>
+        </div>
+        <div class="team-hero-stats">
+          <div class="hero-stat"><span>Pořadí v řadě</span><strong>${tPos + 1} / ${ordered.length}</strong></div>
+          <div class="hero-stat"><span>Bodů týmu</span><strong>${teamTotal}</strong></div>
+          ${r.countTens ? `<div class="hero-stat"><span>10tky týmu</span><strong class="ten-badge">${teamTens}</strong></div>` : ''}
+        </div>
+      `;
+
+      const prevTeam = ordered[(tPos - 1 + ordered.length) % ordered.length];
+      const nextTeam = ordered[(tPos + 1) % ordered.length];
+      const prevCat = getCatMeta(prevTeam.categoryId);
+      const nextCat = getCatMeta(nextTeam.categoryId);
+      const strip = document.getElementById('neighborStrip');
+      strip.innerHTML = `
+        <button type="button" class="neighbor-card" style="--cat-color:${prevCat.color}" data-jump-team="${prevTeam.id}">
+          <span class="neighbor-role">← Předchozí družstvo</span>
+          <span class="neighbor-name">#${prevTeam.startNo} · ${esc(prevTeam.name)}</span>
+          <span class="neighbor-meta">${esc(prevCat.name)}</span>
+        </button>
+        <div class="neighbor-card current" style="--cat-color:${cat.color}">
+          <span class="neighbor-role">● Aktuálně na řadě</span>
+          <span class="neighbor-name">#${team.startNo} · ${esc(team.name)}</span>
+          <span class="neighbor-meta">${esc(cat.name)} · ${playRound + 1}. kolo</span>
+        </div>
+        <button type="button" class="neighbor-card" style="--cat-color:${nextCat.color}" data-jump-team="${nextTeam.id}">
+          <span class="neighbor-role">Další nadcházející →</span>
+          <span class="neighbor-name">#${nextTeam.startNo} · ${esc(nextTeam.name)}</span>
+          <span class="neighbor-meta">${esc(nextCat.name)}</span>
+        </button>
+      `;
+      strip.querySelectorAll('[data-jump-team]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playTeamId = Number(btn.dataset.jumpTeam);
+          playShooterIdx = 0;
+          playSlot = 0;
+          renderClicker();
         });
-      }
+      });
+
+      const shooters = team.shooters || [];
+      playShooterIdx = Math.min(playShooterIdx, Math.max(0, shooters.length - 1));
+      playSlot = Math.min(playSlot, r.shotsPerRound - 1);
+
+      board.innerHTML = shooters.map((s, sIdx) => {
+        const rounds = normalizeRounds(s.rounds, r.roundsCount, r.shotsPerRound);
+        const curRoundShots = rounds[playRound] || [];
+        const rSum = sum(curRoundShots);
+        const total = sum(rounds.map(sum));
+        const tens = countTensInRounds(rounds);
+        const isActiveShooter = sIdx === playShooterIdx;
+
+        const slotsHtml = curRoundShots.map((val, k) => {
+          const filledCls = shotColorClass(val);
+          const activeCls = isActiveShooter && k === playSlot ? 'active' : '';
+          return `<div class="slot ${filledCls} ${activeCls}" data-p="${sIdx}" data-k="${k}">${isFilled(val) ? val : '·'}</div>`;
+        }).join('');
+
+        return `
+          <div class="player-card ${isActiveShooter ? 'active' : ''}" data-player-card="${sIdx}">
+            <div class="player-card-head">
+              <div class="player-card-name">${sIdx + 1}. ${esc(s.name)}</div>
+              <div class="player-card-sum">
+                Kolo: <strong>${rSum}</strong> · Celkem: <strong>${total}</strong>${r.countTens ? ` · <span class="ten-badge">10×${tens}</span>` : ''}
+              </div>
+            </div>
+            <div class="slots">${slotsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      board.querySelectorAll('[data-player-card]').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.slot')) return;
+          playShooterIdx = Number(card.dataset.playerCard);
+          renderClicker();
+        });
+      });
+      board.querySelectorAll('.slot').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          playShooterIdx = Number(el.dataset.p);
+          playSlot = Number(el.dataset.k);
+          renderClicker();
+        });
+      });
+
+      const activeShooter = shooters[playShooterIdx];
+      document.getElementById('keypadTargetLabel').innerHTML = activeShooter
+        ? `Zapisuješ: <strong>${esc(activeShooter.name)}</strong> · ${playRound + 1}. kolo · rána č. <strong>${playSlot + 1}</strong>`
+        : 'Žádný vybraný střelec';
+
+      const keypad = document.getElementById('keypad');
+      keypad.innerHTML = Array.from({ length: r.maxShotScore + 1 }, (_, n) =>
+        `<button class="key-btn ${n === 10 ? 'key-ten' : ''}" data-score="${n}">${n}</button>`
+      ).join('');
+      keypad.querySelectorAll('[data-score]').forEach((btn) => {
+        btn.addEventListener('click', () => recordShot(team.id, Number(btn.dataset.score)));
+      });
+      updateUndoUi();
     }
 
-    function recordShot(score) {
-      const team = state.teams[playTeamIdx];
-      const shooter = team?.shooters?.[playShooterIdx];
+    function recordShot(teamId, score) {
+      const r = getRules();
+      const tIdx = state.teams.findIndex((t) => t.id === teamId);
+      if (tIdx < 0) return;
+      const team = state.teams[tIdx];
+      const shooter = team.shooters[playShooterIdx];
       if (!shooter) return;
-      shooter.rounds = shooter.rounds || emptyRounds();
-      const prev = shooter.rounds[playRound][playSlot] ?? 0;
-      shotHistory.push({ t: playTeamIdx, s: playShooterIdx, r: playRound, k: playSlot, prev });
-      shooter.rounds[playRound][playSlot] = score;
 
-      if (playSlot < 4) playSlot += 1;
-      else {
+      const prev = shooter.rounds[playRound][playSlot];
+      shotHistory.push({
+        teamId,
+        s: playShooterIdx,
+        r: playRound,
+        k: playSlot,
+        prev: isFilled(prev) ? prev : null,
+        prevTeamId: playTeamId,
+        prevCatId: playCatId
+      });
+      shooter.rounds[playRound][playSlot] = Math.max(0, Math.min(r.maxShotScore, score));
+
+      if (playSlot < r.shotsPerRound - 1) {
+        playSlot += 1;
+      } else {
         playSlot = 0;
-        if (playShooterIdx < team.shooters.length - 1) playShooterIdx += 1;
+        if (playShooterIdx < team.shooters.length - 1) {
+          playShooterIdx += 1;
+        } else {
+          // Družstvo dokončilo aktuální kolo -> další družstvo ve stejném kole
+          const ordered = getStartOrderedTeams(playCatId);
+          const curPos = ordered.findIndex((t) => t.id === teamId);
+          const isLastTeamInRound = curPos >= 0 && curPos === ordered.length - 1;
+
+          if (!isLastTeamInRound && ordered.length > 1) {
+            stepStartTeam(1);
+          } else if (document.getElementById('autoNextTeamChk').checked && playRound < r.roundsCount - 1) {
+            // Všechna družstva odstřílela kolo -> další kolo od prvního družstva
+            playRound += 1;
+            playTeamId = ordered[0].id;
+            playShooterIdx = 0;
+            playSlot = 0;
+          } else {
+            playShooterIdx = 0;
+            playSlot = 0;
+          }
+        }
       }
       render();
       scheduleLiveSave();
     }
 
-    function renderGrid(teams) {
+    function stepStartTeam(delta) {
+      const ordered = getStartOrderedTeams(playCatId);
+      if (!ordered.length) return;
+      const cur = ordered.findIndex((t) => t.id === playTeamId);
+      const next = (cur + delta + ordered.length) % ordered.length;
+      playTeamId = ordered[next].id;
+      playShooterIdx = 0;
+      playSlot = 0;
+      renderClicker();
+    }
+
+    function renderGrid() {
+      const r = getRules();
+      const shotCols = Array.from({ length: r.roundsCount }, (_, ri) =>
+        Array.from({ length: r.shotsPerRound }, (_, si) => `<th>R${ri + 1}-${si + 1}</th>`).join('') + `<th class="num">Σ${ri + 1}</th>`
+      ).join('');
+      document.getElementById('gridHead').innerHTML = `<tr><th>Start</th><th>Kategorie</th><th>Družstvo</th><th>Střelec</th>${shotCols}${r.countTens ? '<th class="num">10tky</th>' : ''}<th class="num">Celkem</th></tr>`;
+
+      const ordered = getStartOrderedTeams('__ALL__');
       const rows = [];
-      teams.forEach((t, tIdx) => {
+      ordered.forEach((t) => {
+        const cat = getCatMeta(t.categoryId);
+        const origIdx = state.teams.findIndex((x) => x.id === t.id);
         t.shooters.forEach((s, sIdx) => {
-          const shotCells = [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((k) =>
-            `<td><input class="cell-input shot" data-t="${tIdx}" data-s="${sIdx}" data-r="${r}" data-k="${k}" value="${s.rounds[r][k]}" /></td>`
-          ).join('') + `<td class="num">${s['r' + (r + 1)]}</td>`).join('');
-          rows.push(`<tr><td>${sIdx === 0 ? t.startNo : ''}</td><td>${sIdx === 0 ? escapeHtml(t.name) : ''}</td><td>${escapeHtml(s.name)}</td>${shotCells}<td class="num"><strong>${s.total}</strong></td><td></td></tr>`);
+          const rounds = normalizeRounds(s.rounds, r.roundsCount, r.shotsPerRound);
+          const tens = countTensInRounds(rounds);
+          const cells = rounds.map((arr, ri) =>
+            arr.map((val, si) => `<td><input class="cell-input shot ${shotColorClass(val)}" data-t="${origIdx}" data-s="${sIdx}" data-r="${ri}" data-k="${si}" value="${isFilled(val) ? val : ''}" /></td>`).join('') +
+            `<td class="num">${sum(arr)}</td>`
+          ).join('');
+          const total = sum(rounds.map(sum));
+          rows.push(`<tr>
+            <td>${sIdx === 0 ? t.startNo : ''}</td>
+            <td>${sIdx === 0 ? `<span class="cat-badge" style="--cat-color:${cat.color}">${esc(cat.name)}</span>` : ''}</td>
+            <td>${sIdx === 0 ? esc(t.name) : ''}</td>
+            <td>${esc(s.name)}</td>${cells}${r.countTens ? `<td class="num ten-badge">${tens}</td>` : ''}<td class="num"><strong>${total}</strong></td>
+          </tr>`);
         });
-        rows.push(`<tr class="team-sum-row"><td colspan="3">Σ ${escapeHtml(t.name)}</td><td colspan="5"></td><td class="num">${t.r1}</td><td colspan="5"></td><td class="num">${t.r2}</td><td colspan="5"></td><td class="num">${t.r3}</td><td class="num">${t.total}</td><td>${t.rank}.</td></tr>`);
       });
-      const body = document.getElementById('excelBody');
+      const body = document.getElementById('gridBody');
       body.innerHTML = rows.join('');
       body.querySelectorAll('input.shot').forEach((inp) => {
         inp.addEventListener('change', () => {
-          const v = Math.max(0, Math.min(10, Number(String(inp.value).replace(',', '.')) || 0));
-          state.teams[Number(inp.dataset.t)].shooters[Number(inp.dataset.s)].rounds[Number(inp.dataset.r)][Number(inp.dataset.k)] = v;
-          render();
-          scheduleLiveSave();
+          const raw = String(inp.value).trim();
+          const t = state.teams[Number(inp.dataset.t)];
+          const s = t.shooters[Number(inp.dataset.s)];
+          if (raw === '') {
+            s.rounds[Number(inp.dataset.r)][Number(inp.dataset.k)] = null;
+          } else {
+            s.rounds[Number(inp.dataset.r)][Number(inp.dataset.k)] = Math.max(0, Math.min(r.maxShotScore, Number(raw.replace(',', '.')) || 0));
+          }
+          render(); scheduleLiveSave();
         });
       });
     }
@@ -585,9 +1708,19 @@
     onValue(soutezRef, (snap) => {
       setSyncBadge('Živé spojení', 'ok');
       if (!snap.exists() || isSaving) return;
-      state = { title: 'SOUTĚŽ STŘELBY MUŽI', status: 'prep', teams: [], ...snap.val() };
+      state = { ...state, ...snap.val() };
       render();
     }, (err) => setSyncBadge(`Offline: ${err.message}`, 'err'));
+
+    function updateClock() {
+      const nowStr = new Date().toLocaleTimeString('cs-CZ');
+      const el = document.getElementById('liveClock');
+      if (el) el.textContent = nowStr;
+      const tvEl = document.getElementById('tvClockBadge');
+      if (tvEl) tvEl.textContent = nowStr;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
 
     isAdmin = sessionStorage.getItem(SESSION_KEY) === '1';
     applyAdminUi();
@@ -597,8 +1730,333 @@
     document.getElementById('tabRoster').addEventListener('click', () => setTab('roster'));
     document.getElementById('tabPlay').addEventListener('click', () => setTab('play'));
     document.getElementById('tabGrid').addEventListener('click', () => setTab('grid'));
+    document.getElementById('viewerCatFilter').addEventListener('change', render);
     document.getElementById('searchInput').addEventListener('input', render);
-    document.getElementById('tvBtn').addEventListener('click', () => document.body.classList.toggle('tv-mode'));
+    function stepBoardPage(delta) {
+      const groups = computeByCategory();
+      const total = groups.length || 1;
+      viewerPage = (viewerPage + delta + total) % total;
+      tvSecLeft = Number(document.getElementById('tvIntervalSelect').value) || 12;
+      render();
+    }
+
+    function makeTvCardHtml(cat, kindLabel, headersHtml, rowsArr, emptyColspan, emptyText) {
+      const pinCount = Math.min(5, rowsArr.length);
+      const pinnedRows = rowsArr.slice(0, pinCount);
+      const restRows = rowsArr.slice(pinCount);
+      const hasPin = rowsArr.length > 5;
+
+      const pinnedBlock = hasPin ? `
+        <div class="tv-pinned-top">
+          <table>
+            <thead>${headersHtml}</thead>
+            <tbody>
+              ${pinnedRows.join('')}
+              <tr class="tv-pin-sep"><td colspan="${emptyColspan}"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      ` : '';
+
+      const bodyRows = hasPin ? restRows : rowsArr;
+      const bodyHtml = bodyRows.length
+        ? bodyRows.join('')
+        : `<tr><td colspan="${emptyColspan}" class="meta">${emptyText}</td></tr>`;
+
+      return `
+        <div class="card" style="--cat-color:${cat.color}">
+          <div class="cat-header">
+            <h2><span class="cat-badge">${esc(cat.name)}</span> ${kindLabel}</h2>
+            <span class="meta">${rowsArr.length} ${kindLabel === 'Družstva' ? 'týmů' : 'střelců'}</span>
+          </div>
+          ${pinnedBlock}
+          <div class="table-wrap">
+            <table>
+              <thead>${hasPin ? '' : headersHtml}</thead>
+              <tbody>${bodyHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTvSlides(groups, teamCards, shooterCards) {
+      const allowedCats = Array.isArray(tvConfig.cats) && tvConfig.cats.length
+        ? new Set(tvConfig.cats)
+        : null;
+      const items = groups
+        .map((g, idx) => ({ g, idx }))
+        .filter(({ g }) => !allowedCats || allowedCats.has(g.cat.id));
+
+      const slides = [];
+      const pushSlide = (type, g, htmlStr) => {
+        const key = `${g.cat.id}:${type}`;
+        const slide = { key, catId: g.cat.id, type, label: `${g.cat.name} – ${type === 'teams' ? 'Družstva' : 'Jednotlivci'}`, html: htmlStr };
+        slide.durationSec = getTvSlideDurationSec(slide);
+        slides.push(slide);
+      };
+      if (tvConfig.order === 'grouped') {
+        if (tvConfig.teams) items.forEach(({ g, idx }) => pushSlide('teams', g, teamCards[idx]));
+        if (tvConfig.shooters) items.forEach(({ g, idx }) => pushSlide('shooters', g, shooterCards[idx]));
+      } else {
+        items.forEach(({ g, idx }) => {
+          if (tvConfig.teams) pushSlide('teams', g, teamCards[idx]);
+          if (tvConfig.shooters) pushSlide('shooters', g, shooterCards[idx]);
+        });
+      }
+      return slides;
+    }
+
+    function openTvSetupModal() {
+      const cats = getCategories();
+      const activeCatSet = new Set(Array.isArray(tvConfig.cats) && tvConfig.cats.length ? tvConfig.cats : cats.map((c) => c.id));
+      document.getElementById('tvCfgTeams').checked = tvConfig.teams;
+      document.getElementById('tvCfgShooters').checked = tvConfig.shooters;
+      document.getElementById('tvCfgInterval').value = String(tvConfig.interval || 12);
+      document.getElementById('tvCfgOrder').value = tvConfig.order || 'by-cat';
+      document.getElementById('tvCfgScrollHold').value = String(tvConfig.scrollHoldSec ?? 1.5);
+      document.getElementById('tvCfgAuto').checked = tvConfig.auto !== false;
+      document.getElementById('tvCfgFullscreen').checked = tvConfig.fullscreen !== false;
+
+      document.getElementById('tvCfgCats').innerHTML = cats.map((c) => `
+        <label class="tv-check-pill">
+          <input type="checkbox" data-tv-cat="${escAttr(c.id)}" ${activeCatSet.has(c.id) ? 'checked' : ''} />
+          <span class="dot" style="background:${c.color}"></span>
+          ${esc(c.name)}
+        </label>
+      `).join('');
+
+      const defSec = Number(tvConfig.interval) || 12;
+      const timesContainer = document.getElementById('tvCfgSlideTimes');
+      const rows = [];
+      cats.forEach((c) => {
+        rows.push({ key: `${c.id}:teams`, label: `${c.name} – Družstva`, color: c.color });
+        rows.push({ key: `${c.id}:shooters`, label: `${c.name} – Jednotlivci`, color: c.color });
+      });
+      timesContainer.innerHTML = rows.map((row) => {
+        const val = Number(tvConfig.slideTimes?.[row.key]) || defSec;
+        return `<div class="tv-time-row">
+          <span style="display:inline-flex; align-items:center; gap:7px;">
+            <span class="dot" style="background:${row.color}"></span>
+            ${esc(row.label)}
+          </span>
+          <input type="number" min="2" max="300" step="1" data-tv-time-key="${escAttr(row.key)}" value="${val}" />
+        </div>`;
+      }).join('');
+
+      document.getElementById('tvSetupModal').classList.remove('hidden');
+    }
+
+    function closeTvSetupModal() {
+      document.getElementById('tvSetupModal').classList.add('hidden');
+    }
+
+    function enterTvMode() {
+      document.body.classList.add('tv-mode');
+      tvSlideIdx = 0;
+      tvAutoEnabled = tvConfig.auto !== false;
+      tvSecLeft = Number(tvConfig.interval) || 12;
+      document.getElementById('tvIntervalSelect').value = String(tvSecLeft);
+      if (!['teams', 'shooters'].includes(activeTab)) {
+        setTab('teams');
+      }
+      if (tvConfig.fullscreen && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      renderTvRefBar();
+      updateTvProgress();
+      render();
+      startTvSmoothScroll();
+    }
+
+    function exitTvMode() {
+      stopTvScroll();
+      document.body.classList.remove('tv-mode');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      render();
+    }
+
+    function updateTvProgress() {
+      const bar = document.getElementById('tvProgress');
+      if (!bar) return;
+      const total = Number(tvConfig.interval) || 12;
+      bar.style.width = `${Math.max(0, Math.min(100, (tvSecLeft / total) * 100))}%`;
+    }
+
+    document.getElementById('tvBtn').addEventListener('click', () => {
+      if (document.body.classList.contains('tv-mode')) exitTvMode();
+      else openTvSetupModal();
+    });
+    document.getElementById('tvApplyDefaultTimesBtn').addEventListener('click', () => {
+      const defVal = Math.max(2, Math.min(300, Number(document.getElementById('tvCfgInterval').value) || 12));
+      document.querySelectorAll('[data-tv-time-key]').forEach((inp) => { inp.value = String(defVal); });
+    });
+    document.getElementById('tvModalCloseBtn').addEventListener('click', closeTvSetupModal);
+    document.getElementById('tvModalCancelBtn').addEventListener('click', closeTvSetupModal);
+    document.getElementById('tvSetupModal').addEventListener('click', (e) => {
+      if (e.target.id === 'tvSetupModal') closeTvSetupModal();
+    });
+    document.getElementById('tvStartBtn').addEventListener('click', () => {
+      const teams = document.getElementById('tvCfgTeams').checked;
+      const shooters = document.getElementById('tvCfgShooters').checked;
+      if (!teams && !shooters) {
+        alert('Vyber alespoň Družstva nebo Jednotlivce.');
+        return;
+      }
+      const selectedCats = [...document.querySelectorAll('[data-tv-cat]:checked')].map((el) => el.dataset.tvCat);
+      if (!selectedCats.length) {
+        alert('Vyber alespoň jednu kategorii.');
+        return;
+      }
+      const slideTimes = {};
+      document.querySelectorAll('[data-tv-time-key]').forEach((inp) => {
+        const v = Number(inp.value);
+        if (Number.isFinite(v) && v >= 2) slideTimes[inp.dataset.tvTimeKey] = Math.min(300, Math.round(v));
+      });
+      tvConfig = {
+        teams,
+        shooters,
+        cats: selectedCats,
+        interval: Number(document.getElementById('tvCfgInterval').value) || 12,
+        slideTimes,
+        order: document.getElementById('tvCfgOrder').value,
+        scrollHoldSec: Math.max(0, Math.min(30, Number(document.getElementById('tvCfgScrollHold').value) || 0)),
+        auto: document.getElementById('tvCfgAuto').checked,
+        fullscreen: document.getElementById('tvCfgFullscreen').checked
+      };
+      closeTvSetupModal();
+      enterTvMode();
+    });
+    document.getElementById('tvExitBtn').addEventListener('click', exitTvMode);
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('tv-mode')) {
+        document.body.classList.remove('tv-mode');
+        render();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('tv-mode')) exitTvMode();
+    });
+    document.getElementById('tvAutoBtn').addEventListener('click', () => {
+      tvAutoEnabled = !tvAutoEnabled;
+      const btn = document.getElementById('tvAutoBtn');
+      btn.textContent = tvAutoEnabled ? 'Auto-přepínání: ZAP' : 'Auto-přepínání: VYP';
+      btn.classList.toggle('primary', tvAutoEnabled);
+    });
+    document.getElementById('tvIntervalSelect').addEventListener('change', (e) => {
+      tvSecLeft = Number(e.target.value) || 12;
+    });
+    document.getElementById('tvPrevBoardBtn').addEventListener('click', () => stepBoardPage(-1));
+    document.getElementById('tvNextBoardBtn').addEventListener('click', () => stepBoardPage(1));
+    document.getElementById('prevPageBtn').addEventListener('click', () => stepBoardPage(-1));
+    document.getElementById('nextPageBtn').addEventListener('click', () => stepBoardPage(1));
+    document.getElementById('viewModeSelect').addEventListener('change', render);
+
+    let tvScrollRaf = null;
+    let tvSlideStartMs = 0;
+
+    function renderTvRefBar() {
+      const bar = document.getElementById('tvRefBar');
+      if (!bar) return;
+      const ordered = getStartOrderedTeams(playCatId);
+      if (!ordered.length) {
+        bar.innerHTML = '<span class="meta">Rozhodčí: žádná družstva</span>';
+        return;
+      }
+      const curIdx = Math.max(0, ordered.findIndex((t) => t.id === playTeamId));
+      const picks = [0, 1, 2].map((off) => ({
+        off,
+        team: ordered[(curIdx + off) % ordered.length]
+      }));
+      const labels = ['● Aktuálně u rozhodčího', '1. další', '2. další'];
+      bar.innerHTML = `
+        <div class="controls" style="gap:8px; flex-wrap:wrap;">
+          ${picks.map(({ off, team }) => {
+            const cat = getCatMeta(team.categoryId);
+            return `<span class="tv-ref-item ${off === 0 ? 'now' : ''}" style="border-left:4px solid ${cat.color}">
+              <span class="meta">${labels[off]}:</span>
+              <strong>#${team.startNo} ${esc(team.name)}</strong>
+              <span class="pill" style="color:${cat.color}">${esc(cat.name)}</span>
+            </span>`;
+          }).join('')}
+        </div>
+        <span class="meta">${playRound + 1}. kolo</span>
+      `;
+    }
+
+    function stopTvScroll() {
+      if (tvScrollRaf) {
+        cancelAnimationFrame(tvScrollRaf);
+        tvScrollRaf = null;
+      }
+    }
+
+    function startTvSmoothScroll() {
+      stopTvScroll();
+      const groupsForDur = computeByCategory();
+      const teamCardsDur = groupsForDur.map(() => '');
+      const shooterCardsDur = groupsForDur.map(() => '');
+      const slidesForDur = buildTvSlides(groupsForDur, teamCardsDur, shooterCardsDur);
+      const activeSlideDur = slidesForDur.length ? slidesForDur[tvSlideIdx % slidesForDur.length] : null;
+      const durationMs = (activeSlideDur ? activeSlideDur.durationSec : (Number(tvConfig.interval) || 12)) * 1000;
+      tvSlideStartMs = performance.now();
+      const wrap = document.querySelector('body.tv-mode .table-wrap');
+      if (wrap) wrap.scrollTop = 0;
+
+      const step = (now) => {
+        if (!document.body.classList.contains('tv-mode')) return;
+        const elapsed = now - tvSlideStartMs;
+        const ratio = Math.min(1, elapsed / durationMs);
+        const remSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+        tvSecLeft = remSec;
+        const bar = document.getElementById('tvProgress');
+        if (bar) bar.style.width = `${Math.max(0, (1 - ratio) * 100)}%`;
+        const badge = document.getElementById('tvTimerBadge');
+        if (badge) {
+          const lbl = activeSlideDur?.label || 'TV';
+          badge.textContent = `${lbl} · ${remSec} s${tvAutoEnabled ? '' : ' (PAUZA)'}`;
+        }
+
+        const activeWrap = document.querySelector('body.tv-mode #viewTeams:not(.hidden) .table-wrap, body.tv-mode #viewShooters:not(.hidden) .table-wrap');
+        if (activeWrap && tvAutoEnabled) {
+          const maxScroll = Math.max(0, activeWrap.scrollHeight - activeWrap.clientHeight);
+          const holdMs = Math.max(0, (Number(tvConfig.scrollHoldSec) || 0) * 1000);
+          if (maxScroll > 0 && elapsed > holdMs) {
+            const scrollSpanMs = Math.max(1000, durationMs * 0.9 - holdMs);
+            const scrollRatio = Math.min(1, (elapsed - holdMs) / scrollSpanMs);
+            activeWrap.scrollTop = maxScroll * scrollRatio;
+          } else if (elapsed <= holdMs) {
+            activeWrap.scrollTop = 0;
+          }
+        }
+
+        if (ratio >= 1) {
+          if (tvAutoEnabled) {
+            const groups = computeByCategory();
+            const slidesNow = buildTvSlides(groups, groups.map(() => ''), groups.map(() => ''));
+            const totalSlides = Math.max(1, slidesNow.length);
+            tvSlideIdx = (tvSlideIdx + 1) % totalSlides;
+            render();
+            startTvSmoothScroll();
+            return;
+          }
+          tvSlideStartMs = performance.now();
+        }
+        tvScrollRaf = requestAnimationFrame(step);
+      };
+      tvScrollRaf = requestAnimationFrame(step);
+    }
+
+    // Listování tažením prstu (mobil / tablet)
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0]?.clientX || 0; }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (!['teams', 'shooters'].includes(activeTab)) return;
+      const dx = (e.changedTouches[0]?.clientX || 0) - touchStartX;
+      if (Math.abs(dx) > 70) stepBoardPage(dx < 0 ? 1 : -1);
+    }, { passive: true });
 
     document.getElementById('adminLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.remove('hidden'));
     document.getElementById('cancelLoginBtn').addEventListener('click', () => document.getElementById('loginBox').classList.add('hidden'));
@@ -618,66 +2076,436 @@
     document.getElementById('finishMatchBtn').addEventListener('click', () => { state.status = 'done'; render(); scheduleLiveSave(); });
     document.getElementById('prepMatchBtn').addEventListener('click', () => { state.status = 'prep'; render(); scheduleLiveSave(); });
 
-    document.getElementById('undoShotBtn').addEventListener('click', () => {
-      const last = shotHistory.pop();
-      if (!last) return;
-      state.teams[last.t].shooters[last.s].rounds[last.r][last.k] = last.prev;
-      playTeamIdx = last.t; playShooterIdx = last.s; playRound = last.r; playSlot = last.k;
-      render();
-      scheduleLiveSave();
+    document.getElementById('applyRulesBtn').addEventListener('click', () => {
+      state.title = document.getElementById('ruleTitle').value.trim() || 'SOUTĚŽ STŘELBY';
+      if (state.status !== 'live') {
+        state.rules = {
+          roundsCount: Math.max(1, Math.min(10, Number(document.getElementById('ruleRounds').value) || 3)),
+          shotsPerRound: Math.max(1, Math.min(20, Number(document.getElementById('ruleShots').value) || 5)),
+          maxShotScore: Math.max(1, Math.min(100, Number(document.getElementById('ruleMaxScore').value) || 10)),
+          countTens: document.getElementById('ruleCountTens').checked
+        };
+      }
+      render(); scheduleLiveSave();
     });
 
-    document.getElementById('saveTitleBtn').addEventListener('click', () => {
-      state.title = document.getElementById('contestTitleInput').value.trim() || 'SOUTĚŽ STŘELBY MUŽI';
-      render();
-      scheduleLiveSave();
+    document.getElementById('addCatBtn').addEventListener('click', () => {
+      const name = document.getElementById('newCatName').value.trim();
+      const color = document.getElementById('newCatColor').value || '#38bdf8';
+      if (!name) return;
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-3);
+      state.categories.push({ id, name, color });
+      document.getElementById('newCatName').value = '';
+      render(); scheduleLiveSave();
     });
+
     document.getElementById('addTeamBtn').addEventListener('click', () => {
+      const r = getRules();
+      const cats = getCategories();
       const nextNo = (state.teams.reduce((m, t) => Math.max(m, Number(t.startNo) || 0), 0) || 0) + 1;
       state.teams.push({
         id: Date.now(),
         startNo: nextNo,
-        name: `Nové družstvo ${nextNo}`,
+        categoryId: cats[0].id,
+        name: `Družstvo ${nextNo}`,
         shooters: [
-          { name: 'Střelec 1', rounds: emptyRounds() },
-          { name: 'Střelec 2', rounds: emptyRounds() },
-          { name: 'Střelec 3', rounds: emptyRounds() }
+          { name: 'Střelec 1', rounds: normalizeRounds([], r.roundsCount, r.shotsPerRound) },
+          { name: 'Střelec 2', rounds: normalizeRounds([], r.roundsCount, r.shotsPerRound) },
+          { name: 'Střelec 3', rounds: normalizeRounds([], r.roundsCount, r.shotsPerRound) }
         ]
       });
-      render();
-      scheduleLiveSave();
+      render(); scheduleLiveSave();
     });
 
-    document.getElementById('playTeamSelect').addEventListener('change', (e) => { playTeamIdx = Number(e.target.value); playShooterIdx = 0; playSlot = 0; renderClicker(); });
-    document.getElementById('playShooterSelect').addEventListener('change', (e) => { playShooterIdx = Number(e.target.value); playSlot = 0; renderClicker(); });
-    document.querySelectorAll('.round-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        playRound = Number(btn.dataset.round);
-        playSlot = 0;
-        document.querySelectorAll('.round-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        renderClicker();
-      });
-    });
-    document.getElementById('prevShooterBtn').addEventListener('click', () => {
-      const len = state.teams[playTeamIdx]?.shooters?.length || 1;
-      playShooterIdx = (playShooterIdx - 1 + len) % len; playSlot = 0; renderClicker();
-    });
-    document.getElementById('nextShooterBtn').addEventListener('click', () => {
-      const len = state.teams[playTeamIdx]?.shooters?.length || 1;
-      playShooterIdx = (playShooterIdx + 1) % len; playSlot = 0; renderClicker();
+    document.getElementById('playCatFilter').addEventListener('change', (e) => { playCatId = e.target.value; playShooterIdx = 0; playSlot = 0; renderClicker(); });
+    document.getElementById('playTeamSelect').addEventListener('change', (e) => { playTeamId = Number(e.target.value); playShooterIdx = 0; playSlot = 0; renderClicker(); });
+    document.getElementById('prevTeamBtn').addEventListener('click', () => stepStartTeam(-1));
+    document.getElementById('nextTeamBtn').addEventListener('click', () => stepStartTeam(1));
+
+    function updateUndoUi() {
+      const count = shotHistory.length;
+      const info = document.getElementById('playUndoInfo');
+      const btn = document.getElementById('playUndoBtn');
+      if (info) info.textContent = `Zpět: ${count}`;
+      if (btn) btn.disabled = count === 0;
+    }
+
+    function performUndoStep() {
+      const last = shotHistory.pop();
+      if (!last) return false;
+      const t = state.teams.find((x) => x.id === last.teamId);
+      if (!t) return false;
+      t.shooters[last.s].rounds[last.r][last.k] = last.prev;
+      if (last.prevCatId) playCatId = last.prevCatId;
+      playTeamId = last.prevTeamId ?? last.teamId;
+      playShooterIdx = last.s;
+      playRound = last.r;
+      playSlot = last.k;
+      render();
+      scheduleLiveSave();
+      const info = document.getElementById('playUndoInfo');
+      if (info) {
+        info.textContent = `Vráceno (${t.name}, ${last.r + 1}. kolo)`;
+        info.className = 'pill ok';
+        setTimeout(() => {
+          info.className = 'pill';
+          updateUndoUi();
+        }, 1800);
+      }
+      return true;
+    }
+
+    document.getElementById('undoShotBtn').addEventListener('click', performUndoStep);
+    document.getElementById('playUndoBtn').addEventListener('click', performUndoStep);
+    document.addEventListener('keydown', (e) => {
+      if (!isAdmin || activeTab !== 'play') return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        performUndoStep();
+      }
     });
 
     document.getElementById('seedJsonBtn').addEventListener('click', async () => {
       const res = await fetch(`./data/soutez.json?v=${Date.now()}`, { cache: 'no-store' });
-      state = { status: 'prep', ...(await res.json()) };
-      render();
-      scheduleLiveSave();
+      state = { ...state, ...(await res.json()) };
+      render(); scheduleLiveSave();
     });
+
+    function parseDelimitedTable(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const first = lines[0];
+      const sep = first.includes(';') ? ';' : (first.includes('\t') ? '\t' : ',');
+      const splitLine = (line) => {
+        const out = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { inQuotes = !inQuotes; continue; }
+          if (ch === sep && !inQuotes) { out.push(cur.trim()); cur = ''; continue; }
+          cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+      const headers = splitLine(first).map((h) => h.toLowerCase());
+      const findCol = (names) => headers.findIndex((h) => names.some((n) => h.includes(n)));
+      const cStart = findCol(['start', 'cislo', 'číslo', '#']);
+      const cCat = findCol(['kategor', 'cat', 'skup']);
+      const cTeam = findCol(['druz', 'druž', 'tym', 'tým', 'team', 'klub']);
+      const cShooter = findCol(['strel', 'střel', 'hrac', 'hráč', 'jmeno', 'jméno', 'name']);
+
+      return lines.slice(1).map((line, idx) => {
+        const cols = splitLine(line);
+        return {
+          startNo: Number(cols[cStart >= 0 ? cStart : 0]) || (idx + 1),
+          catName: (cCat >= 0 ? cols[cCat] : '') || 'Muži',
+          teamName: (cTeam >= 0 ? cols[cTeam] : '') || `Družstvo ${idx + 1}`,
+          shooterName: (cShooter >= 0 ? cols[cShooter] : '') || ''
+        };
+      });
+    }
+
+    let loadedTablesMeta = [];
+
+    function renderLoadedTablesBar() {
+      const bar = document.getElementById('loadedTablesBar');
+      if (!bar) return;
+      if (!loadedTablesMeta.length) {
+        bar.innerHTML = 'Nahrané tabulky: <span class="pill">výchozí / Firebase</span>';
+        return;
+      }
+      bar.innerHTML = 'Nahrané tabulky: ' + loadedTablesMeta.map((item, idx) =>
+        `<span class="pill ok">${esc(item.name)} (${item.count}) <button type="button" data-remove-loaded="${idx}" style="border:none;background:transparent;color:inherit;padding:0 2px;cursor:pointer;" title="Odebrat záznam">×</button></span>`
+      ).join(' ');
+      bar.querySelectorAll('[data-remove-loaded]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.removeLoaded);
+          const removed = loadedTablesMeta[i];
+          loadedTablesMeta.splice(i, 1);
+          if (removed?.catId) {
+            state.teams = (state.teams || []).filter((t) => t.categoryId !== removed.catId);
+            normalizeState();
+            render();
+            scheduleLiveSave();
+          }
+          renderLoadedTablesBar();
+        });
+      });
+    }
+
+    let appendNextUpload = false;
+    document.getElementById('uploadTableBtn').addEventListener('click', () => {
+      appendNextUpload = false;
+      document.getElementById('uploadTableInput').click();
+    });
+    document.getElementById('addMoreTablesBtn').addEventListener('click', () => {
+      appendNextUpload = true;
+      document.getElementById('addMoreTablesInput').click();
+    });
+
+    const adminToolbarEl = document.getElementById('adminToolbar');
+    adminToolbarEl.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      adminToolbarEl.style.borderColor = 'var(--ok)';
+    });
+    adminToolbarEl.addEventListener('dragleave', () => {
+      adminToolbarEl.style.borderColor = 'var(--accent)';
+    });
+    adminToolbarEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      adminToolbarEl.style.borderColor = 'var(--accent)';
+      const dtFiles = e.dataTransfer?.files;
+      if (!dtFiles || !dtFiles.length) return;
+      appendNextUpload = true;
+      const inp = document.getElementById('uploadTableInput');
+      const handler = new Event('change');
+      Object.defineProperty(handler, 'target', { value: { files: dtFiles, value: '' } });
+      inp.dispatchEvent(handler);
+    });
+
+    async function handleTableFilesUpload(e) {
+      const files = [...(e.target.files || [])];
+      if (!files.length) return;
+      const multiMode = files.length > 1 || appendNextUpload;
+      if (!appendNextUpload) loadedTablesMeta = [];
+      let loadedTeamsTotal = 0;
+      const loadedSummaries = [];
+
+      const decodeFileText = async (file) => {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const hasUtf8Bom = bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+        const decodeWith = (enc) => {
+          try {
+            return new TextDecoder(enc, { fatal: false }).decode(buf);
+          } catch (_e) {
+            return null;
+          }
+        };
+        const scoreCzechText = (str) => {
+          if (!str) return -999999;
+          let score = 0;
+          const repl = (str.match(/\uFFFD/g) || []).length;
+          const ctrl = (str.match(/[\x00-\x08\x0E-\x1F]/g) || []).length;
+          const mojibake = (str.match(/(?:Ã.|Ä.|Å.|Ĺ.|Ä.|\u013d.|\u015a.|\u0164.|\u017d.)/g) || []).length;
+          const czechChars = (str.match(/[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/g) || []).length;
+          const backtickGlitch = (str.match(/`[a-zA-Zěščřžýáíéúů]/g) || []).length;
+          score += czechChars * 3;
+          score -= repl * 50;
+          score -= ctrl * 30;
+          score -= mojibake * 12;
+          score -= backtickGlitch * 2;
+          return score;
+        };
+        const repairDoubleEncodedUtf8 = (str) => {
+          if (!/(?:Ã.|Ä.|Å.)/.test(str)) return str;
+          try {
+            const latinBytes = Uint8Array.from([...str].map((ch) => ch.charCodeAt(0) & 0xFF));
+            const fixed = new TextDecoder('utf-8', { fatal: true }).decode(latinBytes);
+            return scoreCzechText(fixed) > scoreCzechText(str) ? fixed : str;
+          } catch (_e) {
+            return str;
+          }
+        };
+        if (hasUtf8Bom) return decodeWith('utf-8') || '';
+        const candidates = ['utf-8', 'windows-1250', 'iso-8859-2']
+          .map((enc) => ({ enc, str: decodeWith(enc) }))
+          .filter((c) => c.str !== null)
+          .map((c) => {
+            const fixed = repairDoubleEncodedUtf8(c.str);
+            return { enc: c.enc, str: fixed, score: scoreCzechText(fixed) };
+          })
+          .sort((a, b) => b.score - a.score);
+        return candidates[0]?.str || '';
+      };
+
+      const cleanCzechName = (str) => {
+        let s = String(str || '').normalize('NFC').replace(/\uFFFD/g, '').trim();
+        s = s.replace(/(^|[\s(])`([uU])lcov/g, '$1Š$2lcov');
+        s = s.replace(/(^|[\s(])`([ií])p\b/g, '$1Š$2p');
+        s = s.replace(/(^|[\s(])`t?p/g, '$1Štěp');
+        s = s.replace(/(^|[\s(])`([eě])best/g, '$1Š$2best');
+        s = s.replace(/\s{2,}/g, ' ');
+        return s;
+      };
+
+      try {
+        for (let fIdx = 0; fIdx < files.length; fIdx++) {
+          const file = files[fIdx];
+          const text = await decodeFileText(file);
+          const lowerFile = file.name.toLowerCase();
+
+          if (lowerFile.endsWith('.json') || text.trim().startsWith('{')) {
+            const parsed = JSON.parse(text);
+            state = { ...state, ...parsed };
+            normalizeState();
+            loadedSummaries.push(`${file.name} (JSON)`);
+            continue;
+          }
+
+          const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          const sep = (lines[0] || '').includes(';') ? ';' : ((lines[0] || '').includes('\t') ? '\t' : ',');
+          const splitCsv = (line) => {
+            const out = [];
+            let cur = '', q = false;
+            for (let i = 0; i < line.length; i++) {
+              const ch = line[i];
+              if (ch === '"') { q = !q; continue; }
+              if (ch === sep && !q) { out.push(cur.trim()); cur = ''; continue; }
+              cur += ch;
+            }
+            out.push(cur.trim());
+            return out;
+          };
+          const headerCols = splitCsv(lines[0] || '');
+          const headerText = headerCols.join(' ').toLowerCase();
+          const h0Lower = (headerCols[0] || '').toLowerCase();
+          const isShootingExport = headerText.includes('kolo') && (
+            h0Lower.includes('mu') || h0Lower.includes('zen') || h0Lower.includes('žen') ||
+            h0Lower.includes('eny') || lowerFile.includes('mu') || lowerFile.includes('zen') || lowerFile.includes('žen')
+          );
+
+          if (isShootingExport) {
+            let catName = cleanCzechName(headerCols[0] || '');
+            if (!catName || catName.startsWith('}') || catName.length < 2) {
+              if (lowerFile.includes('zen') || lowerFile.includes('žen')) catName = 'Ženy';
+              else if (lowerFile.includes('mu')) catName = 'Muži';
+              else catName = 'Kategorie';
+            }
+            const catId = catName.toLowerCase().includes('zen') || catName.toLowerCase().includes('žen')
+              ? 'zeny'
+              : (catName.toLowerCase().includes('mu') ? 'muzi' : catName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'cat');
+            const catColor = catId === 'zeny' ? '#f472b6' : '#38bdf8';
+
+            const rCfg = getRules();
+            const rCount = 3;
+            const sCount = 5;
+            state.rules = { ...rCfg, roundsCount: rCount, shotsPerRound: sCount, maxShotScore: Math.max(10, rCfg.maxShotScore || 10) };
+
+            const catMap = new Map(getCategories().map((c) => [c.id, c]));
+            const cat = catMap.get(catId) || { id: catId, name: catName, color: catColor };
+            cat.name = catName;
+            catMap.set(catId, cat);
+
+            const parseShots = (cols, startIdx) => Array.from({ length: sCount }, (_, k) => {
+              const raw = (cols[startIdx + k] || '').replace(',', '.').trim();
+              if (raw === '') return null;
+              const num = Number(raw);
+              return Number.isFinite(num) ? Math.max(0, Math.min(state.rules.maxShotScore, num)) : null;
+            });
+
+            const teams = [];
+            let curTeam = null;
+            for (let i = 1; i < lines.length; i++) {
+              const cols = splitCsv(lines[i]);
+              const c0 = (cols[0] || '').trim();
+              const c1 = (cols[1] || '').trim();
+              const c2 = (cols[2] || '').trim();
+              if (!c0 && !c1 && !c2) continue;
+
+              const rounds = [parseShots(cols, 3), parseShots(cols, 9), parseShots(cols, 15)];
+              if (/^\d+$/.test(c0)) {
+                curTeam = {
+                  id: Date.now() + fIdx * 10000 + i,
+                  startNo: Number(c0),
+                  categoryId: cat.id,
+                  name: cleanCzechName(c1) || `Družstvo ${c0}`,
+                  shooters: []
+                };
+                teams.push(curTeam);
+              }
+              if (curTeam && c2) {
+                curTeam.shooters.push({ name: cleanCzechName(c2), rounds });
+              }
+            }
+
+            state.categories = [...catMap.values()];
+            const others = (state.teams || []).filter((t) => t.categoryId !== cat.id);
+            state.teams = (multiMode || fIdx > 0) ? [...others, ...teams] : teams;
+            state.status = 'done';
+            loadedTeamsTotal += teams.length;
+            loadedSummaries.push(`${file.name} (${cat.name}: ${teams.length} týmů)`);
+            loadedTablesMeta = loadedTablesMeta.filter((m) => m.catId !== cat.id);
+            loadedTablesMeta.push({ name: file.name, catId: cat.id, count: teams.length });
+          } else {
+            const rows = parseDelimitedTable(text);
+            if (!rows.length) {
+              alert(`Tabulka ${file.name} neobsahuje žádné platné řádky.`);
+              continue;
+            }
+            const r = getRules();
+            const catMap = new Map(getCategories().map((c) => [c.name.toLowerCase(), c]));
+            const palette = ['#38bdf8', '#f472b6', '#22c55e', '#f59e0b', '#a78bfa', '#fb7185'];
+            const teamMap = new Map();
+
+            rows.forEach((row, i) => {
+              const catKey = row.catName.toLowerCase();
+              let cat = catMap.get(catKey);
+              if (!cat) {
+                const id = catKey.replace(/[^a-z0-9]+/g, '-') + '-' + (catMap.size + 1);
+                cat = { id, name: row.catName, color: palette[catMap.size % palette.length] };
+                catMap.set(catKey, cat);
+              }
+              const tKey = `${cat.id}::${row.startNo}::${row.teamName.toLowerCase()}`;
+              if (!teamMap.has(tKey)) {
+                teamMap.set(tKey, {
+                  id: Date.now() + fIdx * 10000 + i,
+                  startNo: row.startNo,
+                  categoryId: cat.id,
+                  name: row.teamName,
+                  shooters: []
+                });
+              }
+              const team = teamMap.get(tKey);
+              if (row.shooterName) {
+                team.shooters.push({
+                  name: row.shooterName,
+                  rounds: normalizeRounds([], r.roundsCount, r.shotsPerRound)
+                });
+              }
+            });
+
+            const teams = [...teamMap.values()].map((t) => {
+              while (t.shooters.length < 3) {
+                t.shooters.push({
+                  name: `Střelec ${t.shooters.length + 1}`,
+                  rounds: normalizeRounds([], r.roundsCount, r.shotsPerRound)
+                });
+              }
+              return t;
+            });
+
+            state.categories = [...catMap.values()];
+            state.teams = (multiMode || fIdx > 0) ? [...(state.teams || []), ...teams] : teams;
+            loadedTeamsTotal += teams.length;
+            loadedSummaries.push(`${file.name} (${teams.length} týmů)`);
+            loadedTablesMeta.push({ name: file.name, catId: null, count: teams.length });
+          }
+        }
+
+        normalizeState();
+        render();
+        scheduleLiveSave();
+        alert(`Načteno: ${loadedSummaries.join(', ')}${loadedTeamsTotal ? ` · celkem ${loadedTeamsTotal} družstev.` : '.'}`);
+      } catch (err) {
+        alert(`Chyba při načítání tabulky: ${err.message}`);
+        renderLoadedTablesBar();
+      } finally {
+        appendNextUpload = false;
+        if (e.target && 'value' in e.target) e.target.value = '';
+      }
+    }
+    document.getElementById('uploadTableInput').addEventListener('change', handleTableFilesUpload);
+    document.getElementById('addMoreTablesInput').addEventListener('change', handleTableFilesUpload);
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `soutez-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `turnaj-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     });
   </script>
